@@ -91,7 +91,7 @@ class DosyaPanel(Temel):
 
 @admin.register(BelgeTuru, site=site)
 class TurPanel(Temel):
-    list_display = ["ad", "mali"]
+    list_display = ["ad", "mali", "tutanak"]
 
 
 @admin.register(Yetki, site=site)

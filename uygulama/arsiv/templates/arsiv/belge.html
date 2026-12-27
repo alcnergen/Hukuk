@@ -5,6 +5,7 @@
   <aside>
     <h1>{{ b.baslik }}</h1>
     <p class="bilgi">{{ b.dosya }} · {{ b.sayfa_sayisi }} sayfa{% if b.dosya.esas_no %} · {{ b.dosya.esas_no }} E.{% endif %}</p>
+    <p><a href="{% url 'musteri' b.dosya.musteri_id %}">{{ b.dosya.musteri }} müşteri sayfası</a></p>
     {% if b.uyari %}<p class="mesaj warning">{{ b.uyari }}</p>{% endif %}
     {% if b.hata %}<p class="mesaj error">{{ b.hata }}</p>{% endif %}
     {% if b.oneri.esas_no and b.oneri.esas_no != b.dosya.esas_no %}<p class="mesaj warning">Metinde {{ b.oneri.esas_no }} esas numarası geçiyor. Doğru dosyada mı?</p>{% endif %}

@@ -1,4 +1,5 @@
 from django import forms
+from django.utils import timezone
 
 from .iller import BOLGELER, IL_SECENEK
 from .models import Belge, BelgeTuru, Dosya, Musteri
@@ -44,6 +45,26 @@ class YuklemeForm(DosyaliForm, forms.Form):
     tur = forms.ModelChoiceField(BelgeTuru.objects, required=False, label="Belge türü",
                                  empty_label="Sistem önersin")
     tarih = forms.DateField(required=False, label="Belge tarihi", widget=TarihKutusu())
+
+
+class TutanakForm(forms.Form):
+    tur = forms.ModelChoiceField(BelgeTuru.objects.filter(tutanak=True), label="Tutanak türü", empty_label=None)
+    tarih = forms.DateField(label="Tutanak tarihi", widget=TarihKutusu())
+    dosya = forms.ModelChoiceField(Dosya.objects.none(), required=False, label="İlgili dosya",
+                                   empty_label="Müşteri geneli (dosyaya bağlı değil)")
+    baslik = forms.CharField(required=False, max_length=200, label="Başlık",
+                             help_text="Boş bırakılırsa dosyanın adı kullanılır.")
+
+    def __init__(self, *a, dosyalar, **k):
+        super().__init__(*a, **k)
+        self.fields["dosya"].queryset = dosyalar.filter(genel=False)
+        self.fields["dosya"].label_from_instance = lambda d: f"{d.no} {d.konu}".strip()
+
+    def clean_tarih(self):
+        t = self.cleaned_data["tarih"]
+        if t > timezone.localdate():
+            raise forms.ValidationError("Tutanak tarihi gelecekte olamaz.")
+        return t
 
 
 class KapakForm(DosyaliForm, forms.Form):

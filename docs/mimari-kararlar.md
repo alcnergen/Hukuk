@@ -132,3 +132,8 @@ OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 - Aynı müşteri, büyük/küçük harf ve boşluk farkı yok sayılarak ada göre bulunur. "Ltd. Şti." ile "Limited Şirketi" gibi yazım farkları **ayrı müşteri** sayılır.
 - Kayıtlı il yalnızca kutu işaretlenirse değişir. Dosyadaki boş il kayıtlı ili silmez. Aktarma hiçbir müşteriyi silmez.
 - Yüklenen dosya saklanmaz; ad ve il listesi onayda, vazgeçmede veya bir gün sonraki ilk yüklemede silinir. Denetim izine sayılar ve dosya özeti yazılır.
+
+## Müşteri sayfası ve tutanaklar
+
+- Tutanaklar "tutanak" işaretli belge türleridir (denetim, teslim, toplantı, diğer); yenisi yönetim ekranından eklenir.
+- Her belge bir dosyaya bağlı kalır. Davaya bağlı olmayan tutanaklar müşterinin `GENEL-…` dosyasına girer; böylece yetki, engel ve denetim izi kuralları aynen uygulanır. Genel dosyayı müşterinin her dosyasını gören değil, yetkisi olan görür.

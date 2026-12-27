@@ -3,7 +3,7 @@ import uuid
 from django.contrib.auth.models import AbstractUser, UserManager
 from django.contrib.postgres.indexes import GinIndex
 from django.contrib.postgres.search import SearchVectorField
-from django.db import models
+from django.db import models, transaction
 from django.db.models import Q
 
 from .iller import IL_SECENEK
@@ -73,6 +73,18 @@ class Musteri(models.Model):
     def __str__(self):
         return self.ad
 
+    def genel_dosya(self, k):
+        """Bir davaya bağlı olmayan belgelerin dosyası; yoksa açılır. Kullanıcı göremeyecekse None."""
+        with transaction.atomic():
+            if not Dosya.objects.filter(musteri=self, genel=True).exists():
+                son = None if k.rol == Rol.AVUKAT else Dosya.objects.gorunur(k).filter(musteri=self).order_by("-pk").first()
+                Dosya.objects.get_or_create(musteri=self, genel=True, defaults={
+                    "no": f"GENEL-{self.pk:05d}", "konu": "Genel müşteri evrakı", "sorumlu": son.sorumlu if son else k})
+            d = Dosya.objects.gorunur(k).filter(musteri=self, genel=True).first()
+            if d is None:
+                transaction.set_rollback(True)
+        return d
+
 
 class MusteriAktarim(models.Model):
     """Onay bekleyen Excel listesi. Onaylanınca, vazgeçilince veya bir gün sonra silinir."""
@@ -119,11 +131,13 @@ class Dosya(models.Model):
     sorumlu = models.ForeignKey(Kullanici, models.PROTECT, verbose_name="sorumlu avukat")
     vekalet_bitis = models.DateField("vekâlet bitişi", null=True, blank=True)
     fiziksel_yer = models.CharField(max_length=100, blank=True, help_text="Örn. Depo A / Raf 3 / Kutu 12")
+    genel = models.BooleanField(default=False, editable=False)
     objects = DosyaSorgu.as_manager()
 
     class Meta:
         ordering = ["no"]
         verbose_name, verbose_name_plural = "dosya", "dosyalar"
+        constraints = [models.UniqueConstraint(fields=["musteri"], condition=Q(genel=True), name="tek_genel_dosya")]
 
     def __str__(self):
         return f"{self.no} – {self.musteri}"
@@ -153,6 +167,7 @@ class Yetki(models.Model):
 class BelgeTuru(models.Model):
     ad = models.CharField(max_length=60, unique=True)
     mali = models.BooleanField("mali belge", default=False, help_text="Muhasebe yalnızca bunları görür")
+    tutanak = models.BooleanField(default=False, help_text="Müşteri sayfasındaki tutanaklar bölümünde listelenir")
 
     class Meta:
         ordering = ["ad"]

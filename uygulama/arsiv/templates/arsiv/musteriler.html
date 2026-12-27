@@ -1,0 +1,16 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Müşteriler{% endblock %}
+{% block icerik %}
+<div class="orta">
+<div class="baslik"><h1>Müşteriler</h1>{% if user.rol == "ORTAK" %}<span><a class="dugme" href="{% url 'musteri_aktar' %}">Excel'den aktar</a> <a class="dugme" href="/yonetim/arsiv/musteri/add/">Müşteri ekle</a></span>{% endif %}</div>
+<form method="get" class="arama">
+  <input type="search" name="q" value="{{ q }}" aria-label="Müşteri adı" placeholder="Müşteri adı" autofocus>
+  <select name="il" class="il-sec" aria-label="İl"><option value="">Tüm iller</option>{% for p, ad in iller %}<option value="{{ p }}"{% if p == il %} selected{% endif %}>{{ ad }}</option>{% endfor %}</select>
+  <button class="dugme ana">Ara</button>
+</form>
+<div class="kaydir"><table><thead><tr><th scope="col">Müşteri</th><th scope="col">İl</th></tr></thead>
+<tbody>{% for m in sayfa %}<tr><td><a href="{% url 'musteri' m.pk %}">{{ m.ad }}</a></td><td>{{ m.get_il_display|default:"—" }}</td></tr>
+{% empty %}<tr><td colspan="2" class="bos">Görebildiğiniz bir müşteri bulunamadı.</td></tr>{% endfor %}</tbody></table></div>
+{% include "arsiv/_sayfalama.html" %}
+</div>
+{% endblock %}

@@ -1,0 +1,33 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}{{ m.ad }}{% endblock %}
+{% block icerik %}
+<div class="baslik"><h1>{{ m.ad }}{% if m.il %} <span class="rozet">{{ m.get_il_display }}</span>{% endif %}</h1>
+  <a class="dugme" href="{% url 'arama' %}?musteri={{ m.pk }}">Tüm belgeleri ({{ belge_sayisi }})</a></div>
+<div class="{% if form %}ikili{% endif %} musteri">
+  {% if form %}<section class="cam">
+    <h2>Tutanak ekle</h2>
+    <form method="post" enctype="multipart/form-data">{% csrf_token %}
+      <label class="birak kucuk" id="birak">
+        <strong>Tutanağı buraya sürükleyin veya seçin</strong>
+        <span>PDF, JPG, PNG, TIFF · en çok {{ sinir_mb }} MB</span>
+        <input type="file" name="dosyalar" multiple required accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff">
+        <span id="secilen" aria-live="polite"></span>
+      </label>
+      {% include "arsiv/_alanlar.html" %}
+      <button class="dugme ana">Tutanağı ekle</button>
+    </form>
+  </section>{% endif %}
+  <div class="yan">
+    <section class="cam"><h2>Tutanaklar ({{ sayfa.paginator.count }})</h2>
+      {% if bekleyen %}<p class="bilgi">{{ bekleyen }} tutanak işleniyor; hazır olunca burada görünür. <a href="{% url 'yuklemeler' %}">Durumu gör</a></p>{% endif %}
+      <ul class="liste">{% for b in sayfa %}<li class="sonuc"><a href="{% url 'belge' b.pk %}">{{ b.baslik }}</a>
+        <p class="bilgi">{{ b.tur }} · {{ b.tarih|date:"d.m.Y"|default:"Tarihsiz" }} · {% if b.dosya.genel %}Müşteri geneli{% else %}{{ b.dosya.no }}{% endif %}{% if not b.onayli %} <span class="rozet oneri">kontrol bekliyor</span>{% endif %}</p></li>
+      {% empty %}<li class="bos">Bu müşteriye ait tutanak yok.</li>{% endfor %}</ul>
+      {% include "arsiv/_sayfalama.html" %}</section>
+    <section class="cam"><h2>Dosyalar</h2>
+      <ul class="liste">{% for d in dosyalar %}<li class="sonuc"><a href="{% url 'arama' %}?dosya_no={{ d.no|urlencode }}">{% if d.genel %}Müşteri geneli{% else %}{{ d.no }}{% endif %}</a>
+        <p class="bilgi">{{ d.konu|default:"Konu girilmemiş" }}{% if d.esas_no %} · {{ d.esas_no }} E.{% endif %} · {{ d.sorumlu.get_full_name|default:d.sorumlu }}</p></li>
+      {% empty %}<li class="bos">Görebildiğiniz bir dosya yok.</li>{% endfor %}</ul></section>
+  </div>
+</div>
+{% endblock %}

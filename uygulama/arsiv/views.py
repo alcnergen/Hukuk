@@ -19,8 +19,11 @@ from . import aktar
 from . import arama as motor
 from . import denetim as iz
 from . import kapak as kapaklar
-from .forms import AramaForm, BelgeForm, KapakForm, YuklemeForm
-from .models import Belge, Denetim, Dosya, IsciNabzi, Kapak, MusteriAktarim, Rol, Yukleme
+from .forms import AramaForm, BelgeForm, KapakForm, TutanakForm, YuklemeForm
+from .iller import IL_SECENEK
+from .metin import kucult
+from .models import (Belge, BelgeTuru, Denetim, Dosya, IsciNabzi, Kapak, Musteri, MusteriAktarim, Rol,
+                     Yukleme)
 from .ozet import ozet as ozetle
 
 IMZALAR = {b"%PDF-": ".pdf", b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"II*\0": ".tif", b"MM\0*": ".tif"}
@@ -71,41 +74,103 @@ def _yukleyebilir(istek):
         raise PermissionDenied
 
 
+def _dosyalari_al(istek, dosya, tur, tarih, baslik=""):
+    """Yüklenen dosyaları denetleyip işçi kuyruğuna koyar; alınan sayıyı döndürür."""
+    alinan, dosyalar = 0, istek.FILES.getlist("dosyalar")
+    for sira, f in enumerate(dosyalar, 1):
+        bas = f.read(8)
+        uzanti = next((u for imza, u in IMZALAR.items() if bas.startswith(imza)), None)
+        f.seek(0)
+        if uzanti is None:
+            messages.error(istek, f"{f.name}: yalnızca PDF, JPG, PNG ve TIFF yüklenebilir.")
+            continue
+        if f.size > settings.YUKLEME_SINIRI:
+            messages.error(istek, f"{f.name}: dosya çok büyük.")
+            continue
+        ozet = hashlib.sha256()
+        for parca in f.chunks():
+            ozet.update(parca)
+        ozet = ozet.hexdigest()
+        # Yalnızca kullanıcının zaten görebildiği eşleşmeler söylenir.
+        if (Yukleme.objects.filter(sha256=ozet, yukleyen=istek.user).exclude(durum=Yukleme.HATA).exists()
+                or Belge.objects.gorunur(istek.user).filter(sha256=ozet).exists()):
+            messages.warning(istek, f"{f.name}: bu belge zaten arşivde, tekrar yüklenmedi.")
+            continue
+        ad = Path(f.name).name[-255:]
+        if baslik:  # başlıktaki nokta ve bölü işaretleri uzantı/klasör sanılmasın
+            ad = baslik.replace("/", "-") + (f" – {sira}" if len(dosyalar) > 1 else "") + uzanti
+        y = Yukleme(yukleyen=istek.user, dosya=dosya, tur=tur, tarih=tarih, ad=ad, sha256=ozet)
+        y.icerik.save(f"yukleme/{y.id.hex[:2]}/{y.id}{uzanti}", f, save=False)
+        with transaction.atomic():
+            y.save()
+            iz.yaz(istek, "YUKLEME", y.id, ad=y.ad, sha256=ozet, dosya=y.dosya.no if y.dosya else "")
+        alinan += 1
+    if alinan:
+        messages.success(istek, f"{alinan} dosya alındı. Arka planda işleniyor, beklemeniz gerekmez.")
+    return alinan
+
+
 def yukle(istek):
     _yukleyebilir(istek)
     form = YuklemeForm(istek.POST if istek.method == "POST" else None, kullanici=istek.user)
     if istek.method == "POST" and form.is_valid():
-        s, alinan = form.cleaned_data, 0
-        for f in istek.FILES.getlist("dosyalar"):
-            bas = f.read(8)
-            uzanti = next((u for imza, u in IMZALAR.items() if bas.startswith(imza)), None)
-            f.seek(0)
-            if uzanti is None:
-                messages.error(istek, f"{f.name}: yalnızca PDF, JPG, PNG ve TIFF yüklenebilir.")
-                continue
-            if f.size > settings.YUKLEME_SINIRI:
-                messages.error(istek, f"{f.name}: dosya çok büyük.")
-                continue
-            ozet = hashlib.sha256()
-            for parca in f.chunks():
-                ozet.update(parca)
-            ozet = ozet.hexdigest()
-            # Yalnızca kullanıcının zaten görebildiği eşleşmeler söylenir.
-            if (Yukleme.objects.filter(sha256=ozet, yukleyen=istek.user).exclude(durum=Yukleme.HATA).exists()
-                    or Belge.objects.gorunur(istek.user).filter(sha256=ozet).exists()):
-                messages.warning(istek, f"{f.name}: bu belge zaten arşivde, tekrar yüklenmedi.")
-                continue
-            y = Yukleme(yukleyen=istek.user, dosya=s["dosya_no"], tur=s["tur"], tarih=s["tarih"],
-                        ad=Path(f.name).name[-255:], sha256=ozet)
-            y.icerik.save(f"yukleme/{y.id.hex[:2]}/{y.id}{uzanti}", f, save=False)
-            with transaction.atomic():
-                y.save()
-                iz.yaz(istek, "YUKLEME", y.id, ad=y.ad, sha256=ozet, dosya=y.dosya.no if y.dosya else "")
-            alinan += 1
-        if alinan:
-            messages.success(istek, f"{alinan} dosya alındı. Arka planda işleniyor, beklemeniz gerekmez.")
+        s = form.cleaned_data
+        if _dosyalari_al(istek, s["dosya_no"], s["tur"], s["tarih"]):
             return redirect("yuklemeler")
     return render(istek, "arsiv/yukle.html", {"form": form, "sinir_mb": settings.YUKLEME_SINIRI // 1024 ** 2})
+
+
+@require_GET
+def musteriler(istek):
+    q, il = istek.GET.get("q", "").strip(), istek.GET.get("il", "")
+    liste = Musteri.objects.gorunur(istek.user)
+    if q:
+        # Veritabanı i/İ ve ı/I eşlemesini Türkçe yapmaz; olası yazımlar ayrı ayrı aranır.
+        kucuk = kucult(q)
+        buyuk = kucuk.replace("i", "İ").upper()
+        bas = " ".join(k[:1].replace("i", "İ").upper() + k[1:] for k in kucuk.split(" "))
+        kosul = Q()
+        for yazim in {q, kucuk, buyuk, bas}:
+            kosul |= Q(ad__icontains=yazim)
+        liste = liste.filter(kosul)
+    if il.isdecimal():
+        liste = liste.filter(il=int(il[:3]))
+    parametre = istek.GET.copy()
+    parametre.pop("sayfa", None)
+    return render(istek, "arsiv/musteriler.html", {
+        "sayfa": Paginator(liste, 50).get_page(istek.GET.get("sayfa")), "q": q, "il": il,
+        "iller": [(str(p), ad) for p, ad in IL_SECENEK], "parametre": parametre.urlencode()})
+
+
+def musteri(istek, kimlik):
+    """Müşteri sayfası: tutanaklar, dosyalar ve tutanak ekleme."""
+    m = get_object_or_404(Musteri.objects.gorunur(istek.user), pk=kimlik)
+    belgeler = Belge.objects.gorunur(istek.user).filter(dosya__musteri=m)
+    dosyalar = Dosya.objects.filter(pk__in=belgeler.values("dosya")) if istek.user.rol == Rol.MUHASEBE \
+        else Dosya.objects.gorunur(istek.user).filter(musteri=m)
+    form = None
+    if istek.user.yukleyebilir:
+        denetim_turu = BelgeTuru.objects.filter(ad="Denetim tutanağı", tutanak=True).first()
+        form = TutanakForm(istek.POST if istek.method == "POST" else None, dosyalar=dosyalar,
+                           initial={"tur": denetim_turu})
+    if istek.method == "POST":
+        _yukleyebilir(istek)
+        if form.is_valid():
+            s = form.cleaned_data
+            dosya = s["dosya"] or m.genel_dosya(istek.user)
+            if dosya is None:
+                form.add_error("dosya", "Müşteri genel dosyasına yetkiniz yok. Bir dosya seçin "
+                                        "veya hukuk müdüründen bu müşteri için izin isteyin.")
+            elif _dosyalari_al(istek, dosya, s["tur"], s["tarih"], s["baslik"]):
+                return redirect("musteri", m.pk)
+    else:
+        iz.yaz(istek, "MUSTERI_GORUNTULEME", m.pk)
+    tutanaklar = belgeler.filter(tur__tutanak=True).select_related("dosya__musteri", "tur").order_by("-tarih", "-zaman")
+    return render(istek, "arsiv/musteri.html", {
+        "m": m, "form": form, "dosyalar": dosyalar.order_by("genel", "no")[:100], "belge_sayisi": belgeler.count(),
+        "sayfa": Paginator(tutanaklar, 20).get_page(istek.GET.get("sayfa")), "parametre": "",
+        "bekleyen": Yukleme.objects.filter(yukleyen=istek.user, dosya__in=dosyalar, tur__tutanak=True)
+        .exclude(durum=Yukleme.HAZIR).count(), "sinir_mb": settings.YUKLEME_SINIRI // 1024 ** 2})
 
 
 @require_GET

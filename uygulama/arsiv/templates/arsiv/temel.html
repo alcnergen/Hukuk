@@ -14,12 +14,12 @@
   <nav>
     <a href="{% url 'genel' %}">Genel bakış</a>
     <a href="{% url 'arama' %}">Ara</a>
+    {% if user.rol != "SISTEM" and user.rol != "DENETCI" %}<a href="{% url 'musteriler' %}">Müşteriler</a>{% endif %}
     {% if user.yukleyebilir %}
     <a href="{% url 'yuklemeler' %}">Yüklemelerim</a>
     <a href="{% url 'kontrol' %}">Kontrol bekleyenler</a>
     <a href="{% url 'kapak' %}">Kapak sayfası</a>
     {% endif %}
-    {% if user.rol == "ORTAK" %}<a href="{% url 'musteri_aktar' %}">Müşteri aktar</a>{% endif %}
     {% if user.rol == "DENETCI" %}<a href="{% url 'denetim' %}">Denetim izi</a>{% endif %}
     {% if user.rol == "ORTAK" or user.rol == "SISTEM" %}<a href="/yonetim/">Yönetim</a>{% endif %}
   </nav>
