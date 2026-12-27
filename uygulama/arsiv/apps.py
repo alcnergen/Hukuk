@@ -10,10 +10,10 @@ class ArsivConfig(AppConfig):
 
         from . import guvenlik  # noqa: F401  (giriş sinyalleri)
         from .arama import meta_guncelle
-        from .models import Belge, BelgeTuru, Dosya, Kullanici, Muvekkil
+        from .models import Belge, BelgeTuru, Dosya, Kullanici, Musteri
 
         # Belgenin arama bilgisi bu kayıtların adlarını içerir.
-        for model, alan in ((Dosya, "dosya"), (Muvekkil, "dosya__muvekkil"), (BelgeTuru, "tur")):
+        for model, alan in ((Dosya, "dosya"), (Musteri, "dosya__musteri"), (BelgeTuru, "tur")):
             def guncelle(instance, created, alan=alan, **_):
                 if not created:
                     meta_guncelle(Belge.objects.filter(**{alan: instance}))

@@ -3,13 +3,13 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block baslik %}Arşiv{% endblock %} · Hukuk Arşivi</title>
+  <title>{% block baslik %}Arşiv{% endblock %} · Müşteri Arşivi</title>
   <link rel="stylesheet" href="{% static 'arsiv/stil.css' %}">
   <script src="{% static 'arsiv/arsiv.js' %}" defer></script>
 </head>
 <body>
 <header class="ust">
-  <a class="marka" href="{% url 'arama' %}">Hukuk Arşivi</a>
+  <a class="marka" href="{% url 'arama' %}">Müşteri Arşivi</a>
   {% if user.is_verified %}
   <nav>
     <a href="{% url 'arama' %}">Ara</a>

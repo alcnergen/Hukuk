@@ -53,7 +53,7 @@ def arama(istek):
     return render(istek, "arsiv/arama.html", {
         "form": form, "q": q, "sayfa": sayfa, "etiketler": etiketler, "parametre": parametre.urlencode(),
         "filtreli": any(k != "q" for k in aranan) and not etiketler,
-        "son": None if aranan else Belge.objects.gorunur(istek.user).select_related("dosya__muvekkil", "tur")
+        "son": None if aranan else Belge.objects.gorunur(istek.user).select_related("dosya__musteri", "tur")
         .order_by("-zaman")[:10]})
 
 
@@ -115,14 +115,14 @@ def yuklemeler(istek):
 def kontrol(istek):
     _yukleyebilir(istek)
     liste = (Belge.objects.gorunur(istek.user).filter(onayli=False, durum__in=[Belge.HAZIR, Belge.HATA])
-             .select_related("dosya__muvekkil", "tur").order_by("zaman"))
+             .select_related("dosya__musteri", "tur").order_by("zaman"))
     return render(istek, "arsiv/kontrol.html", {
         "sayfa": Paginator(liste, 30).get_page(istek.GET.get("sayfa"))})
 
 
 def _belge(istek, kimlik):
     # Yetkisiz belge ile olmayan belge aynı yanıtı (404) alır.
-    b = Belge.objects.gorunur(istek.user).select_related("dosya__muvekkil", "tur").filter(pk=kimlik).first()
+    b = Belge.objects.gorunur(istek.user).select_related("dosya__musteri", "tur").filter(pk=kimlik).first()
     if b is None:
         iz.yaz(istek, "ERISIM_RED", kimlik, yol=istek.path)
     return b or get_object_or_404(Belge.objects.none())
@@ -194,8 +194,8 @@ def ayrac(istek):
 @require_GET
 def dosya_ara(istek):
     q = istek.GET.get("q", "").strip()
-    liste = Dosya.objects.gorunur(istek.user).select_related("muvekkil").filter(
-        Q(no__icontains=q) | Q(muvekkil__ad__icontains=q) | Q(esas_no__icontains=q))[:15] if q else []
+    liste = Dosya.objects.gorunur(istek.user).select_related("musteri").filter(
+        Q(no__icontains=q) | Q(musteri__ad__icontains=q) | Q(esas_no__icontains=q))[:15] if q else []
     return JsonResponse({"dosyalar": [{"no": d.no, "ad": str(d)} for d in liste]})
 
 

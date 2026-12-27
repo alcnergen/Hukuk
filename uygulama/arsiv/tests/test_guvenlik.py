@@ -34,15 +34,15 @@ class YetkiTest(Temel):
         self.sistem.is_superuser = self.sistem.is_staff = True
         self.assertEqual(self.gorur(self.sistem), set())
 
-    def test_izin_dosya_ve_muvekkil(self):
+    def test_izin_dosya_ve_musteri(self):
         Yetki.objects.create(kullanici=self.stajyer, dosya=self.d1)
         self.assertEqual(self.gorur(self.stajyer), {"F1", "S1"})
-        Yetki.objects.create(kullanici=self.stajyer, muvekkil=self.ilgaz)
+        Yetki.objects.create(kullanici=self.stajyer, musteri=self.ilgaz)
         self.assertEqual(self.gorur(self.stajyer), {"F1", "S1", "F2"})
 
     def test_engel_herkesi_baglar(self):
         for k in (self.ortak, self.ayse, self.muhasebe):
-            Yetki.objects.create(kullanici=k, muvekkil=self.sahin, tur=Yetki.ENGEL)
+            Yetki.objects.create(kullanici=k, musteri=self.sahin, tur=Yetki.ENGEL)
             Yetki.objects.create(kullanici=k, dosya=self.d1)  # izin engeli kaldırmaz
             self.assertFalse(self.gorur(k) & {"F1", "S1"}, k)
 
@@ -168,7 +168,7 @@ class PanelTest(Temel):
     def test_sistem_yoneticisi_sinirlari(self):
         c = self.giris(self.sistem)
         self.assertEqual(c.get("/yonetim/arsiv/kullanici/").status_code, 200)
-        for yol in ("dosya", "muvekkil", "yetki"):
+        for yol in ("dosya", "musteri", "yetki"):
             self.assertEqual(c.get(f"/yonetim/arsiv/{yol}/").status_code, 403, yol)
         self.assertEqual(c.post(f"/yonetim/arsiv/kullanici/{self.ortak.pk}/password/", {}).status_code, 403)
         c.post(f"/yonetim/arsiv/kullanici/{self.stajyer.pk}/change/",
@@ -196,5 +196,5 @@ class PanelTest(Temel):
         c.post("/yonetim/arsiv/kullanici/add/", {"username": "yeni", "usable_password": "true",
                                                   "password1": "uzun-Bir-parola-9", "password2": "uzun-Bir-parola-9"})
         self.assertEqual(Kullanici.objects.get(username="yeni").rol, Rol.PERSONEL)
-        c.post("/yonetim/arsiv/dosya/add/", {"no": "9", "muvekkil": self.sahin.pk, "sorumlu": self.ayse.pk})
+        c.post("/yonetim/arsiv/dosya/add/", {"no": "9", "musteri": self.sahin.pk, "sorumlu": self.ayse.pk})
         self.assertTrue(Dosya.objects.filter(no="9").exists())

@@ -2,7 +2,7 @@ name: arsiv
 
 x-uygulama: &uygulama
   build: ../uygulama
-  image: hukuk-arsiv
+  image: musteri-arsiv
   restart: unless-stopped
   cap_drop: [ALL]
   security_opt: ["no-new-privileges:true"]

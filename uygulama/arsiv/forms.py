@@ -1,6 +1,6 @@
 from django import forms
 
-from .models import Belge, BelgeTuru, Dosya, Muvekkil
+from .models import Belge, BelgeTuru, Dosya, Musteri
 
 
 class TarihKutusu(forms.DateInput):
@@ -81,7 +81,7 @@ class AramaForm(forms.Form):
     q = forms.CharField(required=False, max_length=300)
     yil = forms.IntegerField(required=False, min_value=1900, max_value=2100, label="Yıl")
     tur = forms.ModelChoiceField(BelgeTuru.objects, required=False, label="Belge türü", empty_label="Hepsi")
-    muvekkil = forms.ModelChoiceField(Muvekkil.objects.none(), required=False, label="Müşteri",
+    musteri = forms.ModelChoiceField(Musteri.objects.none(), required=False, label="Müşteri",
                                       empty_label="Hepsi")
     dosya_no = DosyaNoAlani(required=False, label="Dosya no")
     esas_no = forms.CharField(required=False, label="Esas no")
@@ -94,4 +94,4 @@ class AramaForm(forms.Form):
             alan.widget.attrs["form"] = "arama"
         # Göremediği müşterinin adı listede de çıkmaz.
         belgeler = Belge.objects.gorunur(kullanici)
-        self.fields["muvekkil"].queryset = Muvekkil.objects.filter(dosya__in=belgeler.values("dosya")).distinct()
+        self.fields["musteri"].queryset = Musteri.objects.filter(dosya__in=belgeler.values("dosya")).distinct()

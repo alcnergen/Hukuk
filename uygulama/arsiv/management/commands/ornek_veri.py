@@ -6,7 +6,7 @@ from django.core.management.base import BaseCommand, CommandError
 
 from arsiv import ornek
 from arsiv.kapak import ayrac_pdf, kapak_pdf
-from arsiv.models import Dosya, Kapak, Kullanici, Muvekkil, Rol, Yukleme
+from arsiv.models import Dosya, Kapak, Kullanici, Musteri, Rol, Yukleme
 
 SIFRE = "ornek-sifre-1234"
 
@@ -20,8 +20,8 @@ class Command(BaseCommand):
         if Kullanici.objects.exists():
             raise CommandError("Veritabanı boş değil.")
         k = {r: Kullanici.objects.create_user(r.lower(), password=SIFRE, rol=r) for r in Rol.values}
-        m = Muvekkil.objects.create(ad="Örnek Moda Perakende Ltd. Şti.")
-        d = Dosya.objects.create(no="2022-017", muvekkil=m, konu="Alacak davası", esas_no="2022/145",
+        m = Musteri.objects.create(ad="Örnek Moda Perakende Ltd. Şti.")
+        d = Dosya.objects.create(no="2022-017", musteri=m, konu="Alacak davası", esas_no="2022/145",
                                  mahkeme="İstanbul 3. Asliye Ticaret Mahkemesi", sorumlu=k["AVUKAT"])
         kapak = Kapak.objects.create(dosya=d, olusturan=k["AVUKAT"])
         icerik = ornek.tara(kapak_pdf(kapak), ornek.yazi_pdf(ornek.FATURA), ayrac_pdf(),

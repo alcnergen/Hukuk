@@ -11,7 +11,7 @@ from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from . import denetim
-from .models import BelgeTuru, Dosya, Kullanici, Muvekkil, Rol, Yetki
+from .models import BelgeTuru, Dosya, Kullanici, Musteri, Rol, Yetki
 
 
 class Panel(admin.AdminSite):
@@ -66,22 +66,22 @@ class Temel(admin.ModelAdmin):
         return super().log_deletions(request, queryset)
 
 
-@admin.register(Muvekkil, site=site)
-class MuvekkilPanel(Temel):
+@admin.register(Musteri, site=site)
+class MusteriPanel(Temel):
     search_fields = ["ad"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).exclude(
-            pk__in=Yetki.objects.filter(kullanici=request.user, tur=Yetki.ENGEL, muvekkil__isnull=False)
-            .values("muvekkil"))
+            pk__in=Yetki.objects.filter(kullanici=request.user, tur=Yetki.ENGEL, musteri__isnull=False)
+            .values("musteri"))
 
 
 @admin.register(Dosya, site=site)
 class DosyaPanel(Temel):
-    list_display = ["no", "muvekkil", "konu", "esas_no", "sorumlu"]
-    list_select_related = ["muvekkil", "sorumlu"]
-    search_fields = ["no", "muvekkil__ad", "esas_no", "konu"]
-    autocomplete_fields = ["muvekkil", "sorumlu"]
+    list_display = ["no", "musteri", "konu", "esas_no", "sorumlu"]
+    list_select_related = ["musteri", "sorumlu"]
+    search_fields = ["no", "musteri__ad", "esas_no", "konu"]
+    autocomplete_fields = ["musteri", "sorumlu"]
 
     def get_queryset(self, request):
         return super().get_queryset(request).engelsiz(request.user)
@@ -95,11 +95,11 @@ class TurPanel(Temel):
 @admin.register(Yetki, site=site)
 class YetkiPanel(Temel):
     silinebilir = True
-    list_display = ["kullanici", "tur", "muvekkil", "dosya"]
+    list_display = ["kullanici", "tur", "musteri", "dosya"]
     list_filter = ["tur"]
-    list_select_related = ["kullanici", "muvekkil", "dosya__muvekkil"]
-    search_fields = ["kullanici__username", "muvekkil__ad", "dosya__no"]
-    autocomplete_fields = ["kullanici", "muvekkil", "dosya"]
+    list_select_related = ["kullanici", "musteri", "dosya__musteri"]
+    search_fields = ["kullanici__username", "musteri__ad", "dosya__no"]
+    autocomplete_fields = ["kullanici", "musteri", "dosya"]
 
     def get_queryset(self, request):
         # Kimse kendi yetkisini, özellikle kendi engelini göremez ve kaldıramaz.

@@ -6,7 +6,7 @@ from django.test import Client, TestCase, override_settings
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from arsiv import arama
-from arsiv.models import (Belge, BelgeTuru, Dosya, Kullanici, Muvekkil, Rol, Sayfa, Yukleme)
+from arsiv.models import (Belge, BelgeTuru, Dosya, Kullanici, Musteri, Rol, Sayfa, Yukleme)
 
 _klasor = tempfile.TemporaryDirectory()
 
@@ -24,10 +24,10 @@ class Temel(TestCase):
         cls.ortak, cls.ayse, cls.can = kisi("ortak", Rol.ORTAK), kisi("ayse", Rol.AVUKAT), kisi("can", Rol.AVUKAT)
         cls.stajyer, cls.muhasebe = kisi("stajyer", Rol.PERSONEL), kisi("muhasebe", Rol.MUHASEBE)
         cls.sistem, cls.denetci = kisi("sistem", Rol.SISTEM), kisi("denetci", Rol.DENETCI)
-        cls.sahin = Muvekkil.objects.create(ad="Şahin İnşaat A.Ş.")
-        cls.ilgaz = Muvekkil.objects.create(ad="ILGAZ Isıtma Ltd.")
-        cls.d1 = Dosya.objects.create(no="2022-017", muvekkil=cls.sahin, esas_no="2022/145", sorumlu=cls.ayse)
-        cls.d2 = Dosya.objects.create(no="2021-004", muvekkil=cls.ilgaz, sorumlu=cls.can)
+        cls.sahin = Musteri.objects.create(ad="Şahin İnşaat A.Ş.")
+        cls.ilgaz = Musteri.objects.create(ad="ILGAZ Isıtma Ltd.")
+        cls.d1 = Dosya.objects.create(no="2022-017", musteri=cls.sahin, esas_no="2022/145", sorumlu=cls.ayse)
+        cls.d2 = Dosya.objects.create(no="2021-004", musteri=cls.ilgaz, sorumlu=cls.can)
         cls.fatura = BelgeTuru.objects.get(ad="Fatura")
         cls.sozlesme = BelgeTuru.objects.get(ad="Sözleşme")
 

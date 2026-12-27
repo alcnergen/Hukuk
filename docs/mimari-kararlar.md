@@ -117,4 +117,4 @@ OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 ## Kullanıcı: şirket hukuk birimi
 
 - Sistem bir hukuk bürosu için değil, bir şirketin hukuk birimi için kurulur. Dosyalar **müşteri** altında toplanır; KVKK açısından veri sorumlusu şirket tüzel kişiliğidir.
-- Kodda `Muvekkil` modeli ve `ORTAK` rolü eski adlarıyla durur; ekranda "Müşteri" ve "Hukuk müdürü" görünür.
+- Ürünün adı **Dijital Müşteri Arşivi**. Ekranda, kodda ve belgelerde "müvekkil" değil "müşteri" denir. `ORTAK` rol kodu ekranda "Hukuk müdürü" görünür.

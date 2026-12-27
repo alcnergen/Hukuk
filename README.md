@@ -1,6 +1,6 @@
-# Hukuk Arşivi
+# Dijital Müşteri Arşivi
 
-Şirket hukuk birimi için belge arşivi: yükleme, OCR, arama, dosya bazlı yetki.
+Bir şirketin müşteri belgeleri için dijital arşiv: yükleme, OCR, arama, dosya bazlı yetki.
 
 > **Gerçek müşteri belgesi yüklemeyin.** Bu ilk sürümdür; aşağıdaki
 > "Canlıya geçmeden önce" listesi tamamlanmamıştır.

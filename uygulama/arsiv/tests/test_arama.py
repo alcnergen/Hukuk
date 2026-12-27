@@ -63,7 +63,7 @@ class AramaTest(Temel):
         y = self.giris(self.ortak).get("/", {"q": "zararlı"})
         self.assertNotContains(y, "<script>zararlı")
 
-    def test_muvekkil_adi_degisince_arama_guncellenir(self):
+    def test_musteri_adi_degisince_arama_guncellenir(self):
         self.sahin.ad = "Doruk Yapı"
         self.sahin.save()
         self.assertEqual(self.bul("doruk"), ["Fatura 341"])

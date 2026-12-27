@@ -45,7 +45,7 @@ class Kullanici(AbstractUser):
         return self.rol != Rol.PERSONEL or self.indirebilir
 
 
-class Muvekkil(models.Model):
+class Musteri(models.Model):
     ad = models.CharField(max_length=200, unique=True)
 
     class Meta:
@@ -62,7 +62,7 @@ class DosyaSorgu(models.QuerySet):
         engel = Yetki.objects.filter(kullanici=k, tur=Yetki.ENGEL)
         return self.exclude(
             id__in=engel.filter(dosya__isnull=False).values("dosya")
-        ).exclude(muvekkil__in=engel.filter(muvekkil__isnull=False).values("muvekkil"))
+        ).exclude(musteri__in=engel.filter(musteri__isnull=False).values("musteri"))
 
     def gorunur(self, k):
         """Kullanıcının tüm belgeleriyle görebildiği dosyalar. Varsayılan: hiçbiri."""
@@ -75,13 +75,13 @@ class DosyaSorgu(models.QuerySet):
             return self.engelsiz(k).filter(
                 Q(sorumlu=k)
                 | Q(id__in=izin.filter(dosya__isnull=False).values("dosya"))
-                | Q(muvekkil__in=izin.filter(muvekkil__isnull=False).values("muvekkil")))
+                | Q(musteri__in=izin.filter(musteri__isnull=False).values("musteri")))
         return self.none()
 
 
 class Dosya(models.Model):
     no = models.CharField("dosya no", max_length=50, unique=True)
-    muvekkil = models.ForeignKey(Muvekkil, models.PROTECT, verbose_name="müşteri",
+    musteri = models.ForeignKey(Musteri, models.PROTECT, verbose_name="müşteri",
                                  help_text="Müşteri yoksa tedarikçi, kurum veya ilgili birim yazılabilir.")
     konu = models.CharField(max_length=300, blank=True)
     mahkeme = models.CharField(max_length=200, blank=True)
@@ -98,7 +98,7 @@ class Dosya(models.Model):
         verbose_name, verbose_name_plural = "dosya", "dosyalar"
 
     def __str__(self):
-        return f"{self.no} – {self.muvekkil}"
+        return f"{self.no} – {self.musteri}"
 
 
 class Yetki(models.Model):
@@ -106,7 +106,7 @@ class Yetki(models.Model):
     kullanici = models.ForeignKey(Kullanici, models.CASCADE, verbose_name="kullanıcı")
     tur = models.CharField("tür", max_length=5, choices=[(IZIN, "İzin"), (ENGEL, "Engel (gizli dosya)")],
                            default=IZIN)
-    muvekkil = models.ForeignKey(Muvekkil, models.CASCADE, null=True, blank=True, verbose_name="müşteri",
+    musteri = models.ForeignKey(Musteri, models.CASCADE, null=True, blank=True, verbose_name="müşteri",
                                  help_text="Müşterinin tüm dosyaları için")
     dosya = models.ForeignKey(Dosya, models.CASCADE, null=True, blank=True, help_text="Tek dosya için")
 
@@ -114,12 +114,12 @@ class Yetki(models.Model):
         verbose_name, verbose_name_plural = "yetki", "yetkiler"
         constraints = [models.CheckConstraint(
             name="yetki_tek_hedef",
-            condition=Q(muvekkil__isnull=True, dosya__isnull=False)
-            | Q(muvekkil__isnull=False, dosya__isnull=True),
+            condition=Q(musteri__isnull=True, dosya__isnull=False)
+            | Q(musteri__isnull=False, dosya__isnull=True),
             violation_error_message="Müşteri veya dosyadan yalnızca birini seçin.")]
 
     def __str__(self):
-        return f"{self.kullanici} – {self.get_tur_display()} – {self.dosya or self.muvekkil}"
+        return f"{self.kullanici} – {self.get_tur_display()} – {self.dosya or self.musteri}"
 
 
 class BelgeTuru(models.Model):

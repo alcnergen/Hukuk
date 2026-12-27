@@ -110,7 +110,7 @@ AUTH_PASSWORD_VALIDATORS = [
 LOGIN_URL = "two_factor:login"
 LOGIN_REDIRECT_URL = "arama"
 LOGOUT_REDIRECT_URL = "two_factor:login"
-OTP_TOTP_ISSUER = "Hukuk Arşivi"
+OTP_TOTP_ISSUER = "Müşteri Arşivi"
 
 # 30 dakika hareketsizlikte oturum kapanır.
 SESSION_COOKIE_AGE = 30 * 60

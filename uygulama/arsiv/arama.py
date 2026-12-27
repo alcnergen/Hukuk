@@ -16,9 +16,9 @@ def vektor(metin):
 
 def meta_guncelle(belgeler):
     """Belgenin kendi metninde geçmese de müşteri, dosya no vb. ile bulunmasını sağlar."""
-    for b in belgeler.select_related("dosya__muvekkil", "dosya__sorumlu", "tur").iterator(chunk_size=500):
+    for b in belgeler.select_related("dosya__musteri", "dosya__sorumlu", "tur").iterator(chunk_size=500):
         d = b.dosya
-        parcalar = [b.baslik, d.no, d.muvekkil.ad, d.konu, d.mahkeme, d.esas_no, d.karar_no, d.karsi_taraf,
+        parcalar = [b.baslik, d.no, d.musteri.ad, d.konu, d.mahkeme, d.esas_no, d.karar_no, d.karsi_taraf,
                     d.sorumlu.get_full_name(), b.tur.ad if b.tur else "",
                     b.tarih.strftime("%d.%m.%Y") if b.tarih else ""]
         Belge.objects.filter(pk=b.pk).update(meta=vektor(" . ".join(parcalar)))
@@ -49,14 +49,14 @@ def filtre_cikar(q):
     return bulunan, " ".join(kalan)
 
 
-def ara(kullanici, q="", yil=None, tur=None, muvekkil=None, dosya_no="", esas_no="", ilk=None, son=None):
-    belgeler = Belge.objects.gorunur(kullanici).select_related("dosya__muvekkil", "tur")
+def ara(kullanici, q="", yil=None, tur=None, musteri=None, dosya_no="", esas_no="", ilk=None, son=None):
+    belgeler = Belge.objects.gorunur(kullanici).select_related("dosya__musteri", "tur")
     if yil:
         belgeler = belgeler.filter(tarih__year=yil)
     if tur:
         belgeler = belgeler.filter(tur=tur)
-    if muvekkil:
-        belgeler = belgeler.filter(dosya__muvekkil=muvekkil)
+    if musteri:
+        belgeler = belgeler.filter(dosya__musteri=musteri)
     if dosya_no:
         belgeler = belgeler.filter(dosya__no__iexact=dosya_no.strip())
     if esas_no:
