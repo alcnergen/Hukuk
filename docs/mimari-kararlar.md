@@ -148,3 +148,13 @@ OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 - Akış bir şablondan başlatılır ve müşterinin bir dosyasına (veya genel dosyasına) bağlanır; yetkisi o dosyanınkidir. Muhasebe akışları görmez.
 - Şablonları hukuk müdürü yönetim ekranında düzenler. Başlatılan akış şablonun kopyasıdır, sonraki şablon değişikliğinden etkilenmez.
 - Adımlar sırayla ve elle tamamlanır; dallanma ve süre takibi yoktur. Adıma belge türü bağlıysa dosyadaki o türden belgeler adımın altında görünür, ama belge gelince adım kendiliğinden tamamlanmaz.
+
+## Karar bekleyen konular (müşteriyle görüşülecek)
+
+- Portalda seçim kişi bazında mı olacak? Bugün bir müşterinin bütün hesapları aynı seçimi görür.
+- Paylaşımı avukatlar da yapabilecek mi? Bugün yalnızca hukuk müdürü yapar. Öneri: avukat önerir, müdür onaylar.
+- Belge türlerinin saklama süreleri ve taranınca saklanacak kâğıt asılları. Sunumdaki süreler öneridir; onaydan önce sisteme tanımlanmaz.
+- KVKK sorumlusu (ihlal ve başvuruda aranacak kişi) ile KVKK ve depolama yönergesi taslaklarının onayı.
+- Hukuk biriminin gerçek iş akışı adımları.
+
+Yönergelerin gerektirdiği ama henüz yazılmamış işler: portal girişinde aydınlatma metni, saklama süresi takibi ve onaylı imha, imha listesinin geri yüklemede yeniden uygulanması, belgelerin ve veritabanının şirket dışı yedeği.
