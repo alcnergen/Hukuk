@@ -1,0 +1,7 @@
+{% extends "two_factor/_base.html" %}
+{% block content %}
+<h1>Yedek kodlar</h1>
+<p>Her kod bir kez kullanılır. Yazdırıp kilitli yerde saklayın.</p>
+<ul>{% for t in device.token_set.all %}<li><code>{{ t.token }}</code></li>{% empty %}<li>Henüz kodunuz yok.</li>{% endfor %}</ul>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="dugme ana">Yeni kod üret</button> <a class="dugme" href="{% url 'genel' %}">Portala geç</a></form>
+{% endblock %}

@@ -13,6 +13,8 @@ x-uygulama: &uygulama
     ARSIV_DB_SUNUCU: db
     ARSIV_BELGE_KLASORU: /belgeler
     ARSIV_CLAMAV: clamav:3310
+    ARSIV_PORTAL_ADRES: ${ARSIV_PORTAL_ADRES:-}
+    ARSIV_PORTAL_ANAHTAR: ${ARSIV_PORTAL_ANAHTAR:-}
     ARSIV_OCR_ISLEMCI: ${ARSIV_OCR_ISLEMCI:-2}
   volumes: ["${ARSIV_VERI:-/srv/arsiv}/belgeler:/belgeler"]
   depends_on:
@@ -46,6 +48,10 @@ services:
       clamav: {condition: service_healthy}
     stop_grace_period: 2m
     deploy: {replicas: "${ARSIV_ISCI_SAYISI:-2}"}
+
+  portal_esitle:  # yalnızca dışarı bağlantı açar; portal buraya bağlanamaz
+    <<: *uygulama
+    command: python manage.py portal_esitle
 
   clamav:
     image: clamav/clamav:stable

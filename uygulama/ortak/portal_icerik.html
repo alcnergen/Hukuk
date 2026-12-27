@@ -1,0 +1,12 @@
+{# Hem portal hem ana sistemdeki önizleme bunu gösterir; ikisi farklı görünemez. #}
+{% if p.akislar %}<section class="cam musteri akislar"><h2>İşlemlerinizin durumu</h2>
+{% for a in p.akislar %}<article><h3>{{ a.ad }}</h3>
+  <ol class="akis">{% for d in a.adimlar %}<li class="{{ d.durum }}"{% if d.durum == "sirada" %} aria-current="step"{% endif %}>
+    <i aria-hidden="true">{% if d.durum == "bitti" %}✓{% else %}{{ forloop.counter }}{% endif %}</i><b>{{ d.ad }}</b>
+    <small>{% if d.durum == "bitti" %}Tamamlandı · {{ d.tarih }}{% elif d.durum == "sirada" %}Sırada{% else %}Bekliyor{% endif %}</small></li>{% endfor %}</ol></article>{% endfor %}
+</section>{% endif %}
+<section class="cam musteri"><h2>Sizinle paylaşılan belgeler</h2>
+{% if p.belgeler %}<div class="kaydir"><table><thead><tr><th scope="col">Belge</th><th scope="col">Tür</th><th scope="col">Tarih</th><th scope="col">Erişim bitişi</th><th scope="col"><span class="gizli">İşlem</span></th></tr></thead><tbody>
+{% for b in p.belgeler %}<tr><td>{% if onizleme %}{{ b.baslik }}{% else %}<a href="{% url 'belge' b.id %}" target="_blank" rel="noopener">{{ b.baslik }}</a>{% endif %}</td><td>{{ b.tur }}</td><td>{{ b.tarih|date:"d.m.Y"|default:"—" }}</td><td>{{ b.bitis|date:"d.m.Y" }}</td>
+<td>{% if b.indirilebilir %}{% if onizleme %}İndirilebilir{% else %}<a href="{% url 'belge_indir' b.id %}">İndir</a>{% endif %}{% else %}Yalnızca görüntüleme{% endif %}</td></tr>{% endfor %}
+</tbody></table></div>{% else %}<p class="bos">Sizinle paylaşılmış belge yok.</p>{% endif %}</section>

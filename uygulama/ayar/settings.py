@@ -53,6 +53,7 @@ ROOT_URLCONF = "ayar.urls"
 WSGI_APPLICATION = "ayar.wsgi.application"
 TEMPLATES = [{
     "BACKEND": "django.template.backends.django.DjangoTemplates",
+    "DIRS": [KOK / "ortak"],  # ana sistem ile portalın ortak kullandığı parçalar
     "APP_DIRS": True,
     "OPTIONS": {"context_processors": [
         "django.template.context_processors.request",
@@ -137,6 +138,11 @@ USE_I18N = USE_TZ = True
 YUKLEME_SINIRI = int(ortam("ARSIV_YUKLEME_SINIRI_MB", "100")) * 1024 * 1024
 DATA_UPLOAD_MAX_NUMBER_FILES = 100
 CLAMAV = ortam("ARSIV_CLAMAV", "")  # "sunucu:port"; boşsa virüs taraması yapılmaz
+# Müşteri portalı. Adres boşsa seçimler kaydedilir ama dışarıya hiçbir şey gönderilmez.
+PORTAL_ADRES = ortam("ARSIV_PORTAL_ADRES", "").rstrip("/")
+PORTAL_ANAHTAR = ortam("ARSIV_PORTAL_ANAHTAR", "")
+if PORTAL_ADRES and not DEBUG and not PORTAL_ADRES.startswith("https://"):
+    raise ImproperlyConfigured("ARSIV_PORTAL_ADRES https:// ile başlamalı")
 OCR_ISLEMCI = int(ortam("ARSIV_OCR_ISLEMCI", "2"))
 
 LOGGING = {

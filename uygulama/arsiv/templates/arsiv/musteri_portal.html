@@ -1,0 +1,51 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Müşteri erişimi{% endblock %}
+{% block icerik %}
+<div class="orta musteri">
+<div class="baslik"><h1>Müşteri erişimi: {{ m.ad }}</h1>
+  <span><a class="dugme" href="{% url 'portal_onizleme' m.pk %}">Müşteri ne görecek?</a> <a class="dugme" href="{% url 'musteri' m.pk %}">Müşteri sayfası</a></span></div>
+<p class="bilgi">Müşteri yalnızca aşağıda işaretlediklerinizi görür. Hesapların tümü aynı seçimi görür.
+{% if not portal_var %}<strong>Portal sunucusu henüz bağlanmadı;</strong> seçimler kaydedilir, dışarıya hiçbir şey gönderilmez.
+{% elif durum.hata %}<strong>{{ durum.hata }}.</strong> Yeniden deneniyor; son değişiklikler, erişim kapatma dahil, portala henüz ulaşmamış olabilir.
+{% elif not hesaplar %}Hesap açılana kadar portala hiçbir şey gönderilmez.
+{% elif guncel %}Portal güncel ({{ durum.zaman|date:"d.m.Y H:i" }}).
+{% else %}Son değişiklikler portala gönderiliyor.{% endif %}</p>
+{% if davet %}<div class="cam" role="status"><h2>{{ davet.1 }} için giriş bağlantısı</h2>
+  <p><input class="tam" readonly value="{{ davet.2 }}" aria-label="Giriş bağlantısı"></p>
+  <p class="bilgi">Bağlantıyı kopyalayıp yalnızca bu kişiye iletin. Sayfadan ayrılınca bir daha gösterilmez. Bir kez kullanılır, 72 saat geçerlidir ve yaklaşık bir dakika içinde çalışmaya başlar.</p></div>{% endif %}
+
+<section class="cam"><h2>Hesaplar</h2>
+{% if hesaplar %}<div class="kaydir"><table><thead><tr><th scope="col">Ad soyad</th><th scope="col">E-posta</th><th scope="col">Durum</th><th scope="col">İşlem</th></tr></thead><tbody>
+{% for h in hesaplar %}<tr><td>{{ h.ad }}</td><td>{{ h.eposta }}</td><td>{{ h.aktif|yesno:"Açık,Kapalı" }}</td>
+<td><form method="post" class="satir">{% csrf_token %}<input type="hidden" name="hesap" value="{{ h.pk }}">
+<button class="dugme" name="islem" value="hesap_yenile" title="Eski şifre ve telefon geçersiz olur">{{ h.aktif|yesno:"Şifre ve telefonu sıfırla,Yeniden aç" }}</button>
+{% if h.aktif %}<button class="dugme" name="islem" value="hesap_kapat">Kapat</button>{% endif %}</form></td></tr>{% endfor %}</tbody></table></div>{% endif %}
+<form method="post" class="satir hesap">{% csrf_token %}
+  {% for a in form %}<label>{{ a.label|capfirst }} {{ a }}{{ a.errors }}</label>{% endfor %}
+  <button class="dugme ana" name="islem" value="hesap_ekle">Hesap aç</button></form></section>
+
+<section class="cam"><h2>Görebileceği belgeler</h2>
+<form method="get" class="satir"><label>Belge ara <input type="search" name="q" value="{{ q }}"></label>
+  <label class="kutucuk"><input type="checkbox" name="secili"{% if yalniz %} checked{% endif %}> Yalnızca paylaşılanlar</label><button class="dugme">Filtrele</button></form>
+{% if kapali %}<p class="bilgi">{{ kapali }} belge listede yok: dava dosyasında, henüz onaylanmamış, işlenmekte veya türü paylaşıma kapalı.</p>{% endif %}
+{% if sayfa.object_list %}<form method="post">{% csrf_token %}
+<div class="kaydir"><table><thead><tr><th scope="col">Görsün</th><th scope="col">Belge</th><th scope="col">İndirebilsin</th><th scope="col">Erişim bitişi</th></tr></thead><tbody>
+{% for b in sayfa %}{% with p=b.paylasim %}<tr><td><input type="hidden" name="satir" value="{{ b.pk }}"><input type="checkbox" name="goster" value="{{ b.pk }}" aria-label="{{ b.baslik }} görünsün"{% if p and p.bitis >= bugun %} checked{% endif %}></td>
+<td><a href="{% url 'belge' b.pk %}">{{ b.baslik }}</a><br><span class="bilgi">{{ b.tur }} · {{ b.tarih|date:"d.m.Y"|default:"Tarihsiz" }} · {% if b.dosya.genel %}Müşteri geneli{% else %}{{ b.dosya.no }}{% endif %}</span>
+{% if b.oneri.esas_no %}<br><span class="rozet oneri">metinde {{ b.oneri.esas_no }} esas no geçiyor</span>{% endif %}</td>
+<td><input type="checkbox" name="indir" value="{{ b.pk }}" aria-label="{{ b.baslik }} indirilebilsin"{% if p.indirilebilir %} checked{% endif %}></td>
+<td><input type="date" name="bitis_{{ b.pk }}" min="{{ bugun|date:'Y-m-d' }}" aria-label="{{ b.baslik }} erişim bitişi" value="{% if p and p.bitis >= bugun %}{{ p.bitis|date:'Y-m-d' }}{% else %}{{ varsayilan|date:'Y-m-d' }}{% endif %}"></td></tr>{% endwith %}{% endfor %}
+</tbody></table></div><p><button class="dugme ana" name="islem" value="belge">Belge seçimini kaydet</button></p></form>{% include "arsiv/_sayfalama.html" %}
+{% else %}<p class="bos">Paylaşılabilecek belge yok.</p>{% endif %}</section>
+
+<section class="cam"><h2>Görebileceği iş akışları</h2>
+<p class="bilgi">Müşteri akıştaki bütün adım adlarını ve tarihlerini görür; çalışan adlarını ve bağlı belgeleri görmez. Dava dosyasındaki akışlar listelenmez.</p>
+{% if akislar %}<form method="post">{% csrf_token %}<div class="kaydir"><table><thead><tr><th scope="col">Görsün</th><th scope="col">Akış</th><th scope="col">Erişim bitişi</th></tr></thead><tbody>
+{% for a in akislar %}{% with p=a.paylasim %}<tr><td><input type="hidden" name="satir" value="{{ a.pk }}"><input type="checkbox" name="goster" value="{{ a.pk }}" aria-label="{{ a.ad }} görünsün"{% if p and p.bitis >= bugun %} checked{% endif %}></td>
+<td>{{ a.ad }} <span class="bilgi">· {% if a.dosya.genel %}Müşteri geneli{% else %}{{ a.dosya.no }}{% endif %}</span></td>
+<td><input type="date" name="bitis_{{ a.pk }}" min="{{ bugun|date:'Y-m-d' }}" aria-label="{{ a.ad }} erişim bitişi" value="{% if p and p.bitis >= bugun %}{{ p.bitis|date:'Y-m-d' }}{% else %}{{ varsayilan|date:'Y-m-d' }}{% endif %}"></td></tr>{% endwith %}{% endfor %}
+</tbody></table></div><p><button class="dugme ana" name="islem" value="akis">Akış seçimini kaydet</button></p></form>{% else %}<p class="bos">Paylaşılabilecek akış yok.</p>{% endif %}</section>
+
+{% if erisimler %}<section class="cam"><h2>Müşterinin son hareketleri</h2><div class="kaydir"><table><thead><tr><th scope="col">Zaman</th><th scope="col">Kişi</th><th scope="col">İşlem</th><th scope="col">Belge</th></tr></thead><tbody>
+{% for e in erisimler %}<tr><td>{{ e.zaman|date:"d.m.Y H:i" }}</td><td>{{ e.eposta }}</td><td>{{ e.islem }}</td><td>{{ e.nesne|default:"—" }}</td></tr>{% endfor %}</tbody></table></div></section>{% endif %}
+</div>{% endblock %}

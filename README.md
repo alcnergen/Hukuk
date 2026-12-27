@@ -56,6 +56,13 @@ PostgreSQL, `tesseract-ocr-tur`, `ghostscript` ve DejaVu yazı tipi gerekir.
     cd uygulama && pip install -r requirements.txt tblib
     ARSIV_GELISTIRME=1 python manage.py test --parallel 4
 
+## Müşteri portalı
+
+Ayrı sunucuda çalışır. `kurulum/portal/env.ornek` dosyasını `.env` adıyla kopyalayıp doldurun, sonra o klasörde `docker compose up -d --build`.
+Ana sistemin `.env` dosyasına `ARSIV_PORTAL_ADRES` ve aynı `ARSIV_PORTAL_ANAHTAR` yazılınca seçilen belgeler gitmeye başlar.
+
+Testleri: `ARSIV_DB_AD=portal python manage.py test portal --settings ayar.portal` (ana sistem: `python manage.py test arsiv`)
+
 ## Canlıya geçmeden önce
 
 - [ ] Alarm e-postası ve şirket dışı yaşam sinyali izleyicisi

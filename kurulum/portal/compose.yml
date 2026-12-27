@@ -1,0 +1,51 @@
+# Müşteri portalı: kiralık sunucuda, ana arşivden ayrı çalışır.
+name: musteri-portali
+
+x-portal: &portal
+  build: ../../uygulama
+  image: musteri-portali
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment:
+    DJANGO_SETTINGS_MODULE: ayar.portal
+    ARSIV_ALAN_ADI: ${PORTAL_ALAN_ADI:?}
+    ARSIV_GIZLI_ANAHTAR: ${PORTAL_GIZLI_ANAHTAR:?}
+    ARSIV_DB_AD: portal
+    ARSIV_DB_KULLANICI: portal
+    ARSIV_DB_SIFRE: ${PORTAL_DB_SIFRE:?}
+    ARSIV_DB_SUNUCU: db
+    ARSIV_BELGE_KLASORU: /belgeler
+    ARSIV_PORTAL_ANAHTAR: ${ARSIV_PORTAL_ANAHTAR:?}
+  volumes: ["${PORTAL_VERI:-/srv/portal}/belgeler:/belgeler"]
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    environment: {POSTGRES_USER: portal, POSTGRES_DB: portal, POSTGRES_PASSWORD: "${PORTAL_DB_SIFRE:?}"}
+    volumes: ["${PORTAL_VERI:-/srv/portal}/postgres:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "portal"], interval: 5s, retries: 20}
+
+  hazirla:
+    <<: *portal
+    restart: "no"
+    command: python manage.py migrate --noinput
+    depends_on:
+      db: {condition: service_healthy}
+
+  web:
+    <<: *portal
+    depends_on:
+      hazirla: {condition: service_completed_successfully}
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment: {PORTAL_ALAN_ADI: "${PORTAL_ALAN_ADI:?}", SIRKET_IP: "${SIRKET_IP:?}"}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [web]
+
+volumes:
+  caddy:

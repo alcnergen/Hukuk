@@ -1,0 +1,20 @@
+{$PORTAL_ALAN_ADI} {
+	# Aktarım yalnızca şirketin sabit IP adresinden kabul edilir; imza ayrıca denetlenir.
+	@yabanci {
+		path /aktarim/*
+		not remote_ip {$SIRKET_IP}
+	}
+	respond @yabanci 404
+	@ic path /saglik*
+	respond @ic 404
+
+	@aktarim path /aktarim/*
+	request_body @aktarim {
+		max_size 1GB
+	}
+	@diger not path /aktarim/*
+	request_body @diger {
+		max_size 1MB
+	}
+	reverse_proxy web:8000
+}

@@ -167,6 +167,9 @@ class Yetki(models.Model):
 class BelgeTuru(models.Model):
     ad = models.CharField(max_length=60, unique=True)
     mali = models.BooleanField("mali belge", default=False, help_text="Muhasebe yalnızca bunları görür")
+    paylasilabilir = models.BooleanField(
+        "müşteriyle paylaşılabilir", default=False,
+        help_text="Kapalıysa bu türdeki belgeler müşteri portalında seçilemez, seçilmiş olanlar kaldırılır")
     tutanak = models.BooleanField(default=False, help_text="Müşteri sayfasındaki tutanaklar bölümünde listelenir")
 
     class Meta:
@@ -226,6 +229,64 @@ class AkisAdimi(Adim):
     class Meta:
         ordering = ["sira"]
         constraints = [models.UniqueConstraint(fields=["akis", "sira"], name="akis_sira")]
+
+
+class PortalHesabi(models.Model):
+    """Müşteri çalışanının portal hesabı. Şifresi burada bulunmaz; kişi portalda kendisi belirler."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    musteri = models.ForeignKey(Musteri, models.PROTECT, related_name="portal_hesaplari")
+    ad = models.CharField("ad soyad", max_length=150)
+    eposta = models.EmailField("e-posta", unique=True)
+    aktif = models.BooleanField(default=True)
+    davet = models.CharField(max_length=64)
+    davet_bitis = models.DateTimeField()
+
+    class Meta:
+        ordering = ["-aktif", "ad"]
+
+
+class Paylasim(models.Model):
+    """Müşterinin portalda görebileceği bir belge veya iş akışı. Kaydı yoksa müşteri görmez."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    musteri = models.ForeignKey(Musteri, models.PROTECT)
+    belge = models.OneToOneField("Belge", models.PROTECT, null=True)
+    akis = models.OneToOneField(Akis, models.CASCADE, null=True)
+    indirilebilir = models.BooleanField(default=False)
+    bitis = models.DateField()
+    paylasan = models.ForeignKey(Kullanici, models.PROTECT)
+    zaman = models.DateTimeField(auto_now_add=True)
+    kopya = models.CharField(max_length=200, blank=True)  # sha256'sı alınan dosyanın adı
+    sha256 = models.CharField(max_length=64, blank=True)
+
+    class Meta:
+        constraints = [models.CheckConstraint(name="paylasim_tek_nesne", condition=(
+            Q(belge__isnull=False, akis__isnull=True) | Q(belge__isnull=True, akis__isnull=False)))]
+
+
+class PortalDurumu(models.Model):
+    musteri = models.OneToOneField(Musteri, models.CASCADE, primary_key=True)
+    gonderilen = models.CharField(max_length=64, blank=True)
+    zaman = models.DateTimeField(null=True)
+    hata = models.CharField(max_length=300, blank=True)
+
+
+class PortalErisimi(models.Model):
+    """Portaldan alınan müşteri hareketleri. Denetim izine de yazılır."""
+    id = models.UUIDField(primary_key=True)
+    musteri = models.ForeignKey(Musteri, models.CASCADE)
+    zaman = models.DateTimeField()
+    eposta = models.CharField(max_length=254)
+    eylem = models.CharField(max_length=30)
+    nesne = models.CharField(max_length=300, blank=True)
+    onaylandi = models.BooleanField(default=False)
+
+    class Meta:
+        indexes = [models.Index(fields=["musteri", "-zaman"], name="portal_erisim")]
+
+    @property
+    def islem(self):
+        return {"GIRIS": "Giriş", "CIKIS": "Çıkış", "GORUNTULEME": "Görüntüledi", "INDIRME": "İndirdi",
+                "INDIRME_RED": "İndirme reddedildi", "SIFRE_BELIRLEME": "Şifre belirledi"}.get(self.eylem, self.eylem)
 
 
 class Kapak(models.Model):

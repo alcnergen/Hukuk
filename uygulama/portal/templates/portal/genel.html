@@ -1,0 +1,4 @@
+{% extends "portal/temel.html" %}
+{% block baslik %}{{ p.ad }}{% endblock %}
+{% block icerik %}<div class="orta"><h1>{{ p.ad }}</h1>{% include "portal_icerik.html" %}
+<p class="bilgi">Görüntüleme ve indirmeler güvenlik amacıyla kaydedilir.</p></div>{% endblock %}

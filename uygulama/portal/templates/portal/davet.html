@@ -1,0 +1,7 @@
+{% extends "portal/temel.html" %}
+{% block baslik %}Şifre belirle{% endblock %}
+{% block icerik %}<div class="dar kutu">
+{% if form %}<h1>Hoş geldiniz, {{ h.ad }}</h1><p>{{ h.eposta }} hesabı için bir şifre belirleyin. Sonraki adımda telefonunuzdaki doğrulama uygulamasını tanıtacaksınız.</p>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="dugme ana">Şifreyi kaydet</button></form>
+{% else %}<h1>Bağlantı geçersiz</h1><p>Bağlantı kullanılmış veya süresi dolmuş olabilir. Size bağlantıyı gönderen kişiden yenisini isteyin. Şifrenizi zaten belirlediyseniz giriş yapın.</p>
+<p><a class="dugme ana" href="{% url 'two_factor:login' %}">Giriş yap</a></p>{% endif %}</div>{% endblock %}

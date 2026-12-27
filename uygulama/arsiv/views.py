@@ -1,14 +1,14 @@
 import hashlib
-from datetime import timedelta
+from datetime import date, timedelta
 from pathlib import Path
 
 from django.conf import settings
 from django.contrib import messages
-from django.core.exceptions import PermissionDenied
+from django.core.exceptions import PermissionDenied, ValidationError
 from django.core.paginator import Paginator
 from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
-from django.http import FileResponse, HttpResponse, JsonResponse
+from django.http import FileResponse, Http404, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
@@ -19,11 +19,12 @@ from . import akis, aktar
 from . import arama as motor
 from . import denetim as iz
 from . import kapak as kapaklar
-from .forms import AkisForm, AramaForm, BelgeForm, KapakForm, TutanakForm, YuklemeForm
+from . import paylasim
+from .forms import AkisForm, AramaForm, BelgeForm, KapakForm, PortalHesapForm, TutanakForm, YuklemeForm
 from .iller import IL_SECENEK
 from .metin import kucult
-from .models import (Akis, Belge, BelgeTuru, Denetim, Dosya, IsciNabzi, Kapak, Musteri, MusteriAktarim, Rol,
-                     Yukleme)
+from .models import (Akis, Belge, BelgeTuru, Denetim, Dosya, IsciNabzi, Kapak, Musteri, MusteriAktarim, Paylasim,
+                     PortalErisimi, PortalHesabi, Rol, Yukleme)
 from .ozet import ozet as ozetle
 
 IMZALAR = {b"%PDF-": ".pdf", b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"II*\0": ".tif", b"MM\0*": ".tif"}
@@ -174,6 +175,109 @@ def musteri(istek, kimlik):
         "sayfa": Paginator(tutanaklar, 20).get_page(istek.GET.get("sayfa")), "parametre": "",
         "bekleyen": Yukleme.objects.filter(yukleyen=istek.user, dosya__in=dosyalar, tur__tutanak=True)
         .exclude(durum=Yukleme.HAZIR).count(), "sinir_mb": settings.YUKLEME_SINIRI // 1024 ** 2})
+
+
+def _secimleri_kaydet(istek, m, alan, uygun):
+    """Yalnızca ekranda gösterilen ve bu kullanıcının görebildiği satırlar değişir."""
+    bugun = timezone.localdate()
+    gosterilen, secili = set(istek.POST.getlist("satir")), set(istek.POST.getlist("goster"))
+    indir, hatali, degisen = set(istek.POST.getlist("indir")), 0, 0
+    with transaction.atomic():
+        Musteri.objects.select_for_update().get(pk=m.pk)
+        for n in uygun:
+            kimlik = str(n.pk)
+            if kimlik not in gosterilen:
+                continue
+            eski = getattr(n, "paylasim", None)
+            nesne = kimlik if alan == "belge" else f"akis:{kimlik}"
+            if kimlik not in secili:
+                if eski:
+                    eski.delete()
+                    iz.yaz(istek, "PORTAL_PAYLASIM_KALDIRMA", nesne, musteri=m.pk)
+                    degisen += 1
+                continue
+            try:
+                bitis = date.fromisoformat(istek.POST.get(f"bitis_{kimlik}", ""))
+            except ValueError:
+                bitis = bugun + timedelta(days=paylasim.VARSAYILAN_GUN)
+            if bitis < bugun:
+                hatali += 1
+                continue
+            yeni = {"bitis": bitis, "indirilebilir": alan == "belge" and kimlik in indir}
+            if eski and all(getattr(eski, a) == d for a, d in yeni.items()):
+                continue
+            Paylasim.objects.update_or_create(**{alan: n}, defaults={**yeni, "musteri": m, "paylasan": istek.user})
+            iz.yaz(istek, "PORTAL_PAYLASIM", nesne, musteri=m.pk, bitis=str(bitis), indirilebilir=yeni["indirilebilir"])
+            degisen += 1
+    if hatali:
+        messages.error(istek, f"{hatali} satır kaydedilmedi: erişim bitişi geçmiş bir tarih olamaz.")
+    messages.success(istek, f"{degisen} seçim güncellendi." if degisen else "Seçimlerde değişiklik yok.")
+
+
+def musteri_portal(istek, kimlik):
+    """Müşterinin portal hesapları ve portalda neyi göreceği."""
+    _mudur(istek)
+    m = get_object_or_404(Musteri.objects.gorunur(istek.user), pk=kimlik)
+    belgeler = paylasim.paylasilabilir_belgeler(istek.user, m)
+    akislar = paylasim.paylasilabilir_akislar(Dosya.objects.gorunur(istek.user).filter(musteri=m))
+    form = PortalHesapForm()
+    if istek.method == "POST":
+        islem = istek.POST.get("islem")
+        if islem == "hesap_ekle":
+            form = PortalHesapForm(istek.POST)
+            if form.is_valid():
+                h = form.save(commit=False)
+                h.musteri = m
+                with transaction.atomic():
+                    baglanti = paylasim.davet_uret(h)
+                    iz.yaz(istek, "PORTAL_HESAP_ACMA", h.eposta, musteri=m.pk)
+                istek.session["portal_davet"] = [m.pk, h.eposta, baglanti]
+                return redirect("musteri_portal", m.pk)
+        elif islem in ("hesap_yenile", "hesap_kapat"):
+            try:
+                h = get_object_or_404(PortalHesabi, pk=istek.POST.get("hesap"), musteri=m)
+            except ValidationError:
+                raise Http404 from None
+            with transaction.atomic():
+                if islem == "hesap_kapat":
+                    h.aktif = False
+                    h.save()
+                    messages.success(istek, f"{h.eposta} hesabı kapatıldı.")
+                else:
+                    istek.session["portal_davet"] = [m.pk, h.eposta, paylasim.davet_uret(h)]
+                iz.yaz(istek, islem.upper().replace("HESAP", "PORTAL_HESAP"), h.eposta, musteri=m.pk)
+            return redirect("musteri_portal", m.pk)
+        elif islem in ("belge", "akis"):
+            _secimleri_kaydet(istek, m, islem, belgeler if islem == "belge" else akislar)
+            return redirect(istek.get_full_path())
+    q, yalniz = istek.GET.get("q", "").strip(), "secili" in istek.GET
+    liste = belgeler
+    if q:
+        liste = liste.filter(Q(baslik__icontains=q) | Q(tur__ad__icontains=q) | Q(dosya__no__icontains=q))
+    if yalniz:
+        liste = liste.filter(paylasim__isnull=False)
+    davet = istek.session.get("portal_davet")
+    if davet and istek.method == "GET":
+        del istek.session["portal_davet"]
+    durum, guncel = paylasim.guncel_mi(m)
+    parametre = istek.GET.copy()
+    parametre.pop("sayfa", None)
+    toplam = Belge.objects.gorunur(istek.user).filter(dosya__musteri=m).count()
+    uygun = belgeler.count()
+    return render(istek, "arsiv/musteri_portal.html", {
+        "m": m, "form": form, "hesaplar": m.portal_hesaplari.all(), "akislar": akislar, "q": q, "yalniz": yalniz,
+        "sayfa": Paginator(liste, 50).get_page(istek.GET.get("sayfa")), "parametre": parametre.urlencode(),
+        "davet": davet if davet and davet[0] == m.pk else None, "durum": durum, "guncel": guncel,
+        "portal_var": bool(settings.PORTAL_ADRES), "kapali": toplam - uygun,
+        "bugun": timezone.localdate(), "varsayilan": timezone.localdate() + timedelta(days=paylasim.VARSAYILAN_GUN),
+        "erisimler": PortalErisimi.objects.filter(musteri=m).order_by("-zaman")[:20]})
+
+
+@require_GET
+def portal_onizleme(istek, kimlik):
+    _mudur(istek)
+    m = get_object_or_404(Musteri.objects.gorunur(istek.user), pk=kimlik)
+    return render(istek, "arsiv/portal_onizleme.html", {"m": m, "p": paylasim.durum(m)})
 
 
 @require_POST

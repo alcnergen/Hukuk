@@ -1,0 +1,5 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Müşterinin göreceği ekran{% endblock %}
+{% block icerik %}<div class="orta">
+<p class="mesaj">Önizleme: {{ m.ad }} portala girince yalnızca bunları görür. <a href="{% url 'musteri_portal' m.pk %}">Seçimlere dön</a></p>
+<h1>{{ m.ad }}</h1>{% include "portal_icerik.html" with onizleme=1 %}</div>{% endblock %}

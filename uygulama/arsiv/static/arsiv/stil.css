@@ -78,3 +78,6 @@ table{width:100%;border-collapse:collapse}th,td{text-align:left;vertical-align:t
 .akis .bitti i{background:var(--ana);border-color:var(--ana);color:var(--ana-yazi)}.akis .sirada i{border-color:var(--altin);box-shadow:0 0 0 4px var(--s0)}.akis small{color:var(--soluk)}.akis a{font-size:.85rem}
 @media(max-width:700px){.akis{grid-auto-flow:row;gap:1.1rem}.akis li{align-items:flex-start;text-align:left;padding-left:3.4rem;min-height:2.6rem}.akis i{position:absolute;left:0;top:0}.akis li+li::before{top:-1.1rem;left:1.15rem;right:auto;width:0;height:1.1rem;border-top:0;border-left:2px dashed var(--cizgi)}.akis li+li::after{display:none}}
 .birak{grid-template-columns:minmax(0,1fr);text-align:center}.birak input{justify-self:center;min-width:0}.akis{padding-top:5px}.musteri,.yan{min-width:0}.musteri select,.musteri input{min-width:0;max-width:100%}.musteri>.cam{min-width:0}
+.gizli{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}.orta form.satir input:not([type=checkbox]){display:block;width:auto}.orta .hesap{margin-top:1rem}.satir .kutucuk{align-self:center}.tam{width:100%}.orta td input[type=date]{width:auto}.orta td form.satir{gap:.4rem;flex-wrap:nowrap}
+.orta{grid-template-columns:minmax(0,1fr)}.orta .musteri,.orta.musteri>*{min-width:0}
+.kaydir{position:relative}

@@ -105,14 +105,19 @@ hedef 1-2 gün olmalıdır.
 PostgreSQL araması pilot için yeterli, 2,5 milyon belge için **yetersizdir**.
 OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 
-## Müşteri portalı ve kiralık sunucu (planlandı, henüz kurulmadı)
+## Müşteri portalı (yazılımı hazır, sunucuya kurulmadı)
 
-- Müşteriler ana arşive girmez. Portal, Türkiye'de kiralanacak sunucuda ayrı bir uygulama ve ayrı veritabanı olarak çalışır; yalnızca açıkça paylaşılan belgelerin kopyasını tutar.
-- Varsayılan olarak hiçbir belge paylaşılmaz. Paylaşım belge bazındadır, süreli olabilir ve geri alınabilir. İki adımlı doğrulama zorunludur, görüntüleme ve indirmeler kaydedilir.
-- Aktarım şirketten portala doğru başlatılır; portal ana arşive bağlantı açamaz.
+- Müşteriler ana arşive girmez. Portal ayrı uygulama (`uygulama/portal`, `ayar.portal`) ve ayrı veritabanıdır; Türkiye'de kiralanacak sunucuda `kurulum/portal` ile kurulur. Yalnızca seçilen belgelerin okunabilir PDF kopyasını tutar.
+- Seçim ana sistemde, müşteri sayfasındaki "Müşteri erişimi" ekranında yapılır; yalnızca hukuk müdürü yapabilir. Varsayılan olarak hiçbir şey paylaşılmaz. Belge ve iş akışı tek tek seçilir; indirme izni ve bitiş tarihi (varsayılan 30 gün) belge bazındadır.
+- Bir müşterinin bütün hesapları aynı seçimi görür. Kişi bazında farklı seçim yoktur.
+- Paylaşılamayanlar: esas numarası olan dosyalar, onaylanmamış belgeler, "müşteriyle paylaşılabilir" işareti olmayan türler. Paylaşılmış belge sonradan bu kurala takılırsa paylaşım kaldırılır, koşul düzelse de geri gelmez.
+- İş akışında müşteri adım adlarını, durumunu ve tarihini görür; çalışan adları ve bağlı belgeler gönderilmez.
+- Bağlantıyı yalnızca ana sistem açar (`portal_esitle`, yaklaşık 20 saniyede bir). İstekler ortak anahtarla imzalıdır; portal ayrıca yalnızca şirket IP'sini kabul eder. Bağlantı koparsa kaldırılan belge portalda kalabilir; ekranda uyarı çıkar, bitiş tarihini ise portal kendisi uygular.
+- Şifreyi müşteri tek kullanımlık, 72 saat geçerli bağlantıyla kendisi belirler. Sıfırlama eski şifreyi, telefonu ve açık oturumu geçersiz kılar. İki adımlı doğrulama zorunludur.
+- Müşterinin giriş, görüntüleme ve indirmeleri ana sistemin denetim izine alınır.
+- "Yalnızca görüntüleme" indirme düğmesini kaldırır; ekranda açılan bir PDF'in kaydedilmesini teknik olarak engellemez.
 - Aynı kiralık sunucu şifreli dış yedeği ve acil durum kurulumunu da barındırır. Yedeğin şifre anahtarı bu sunucuda tutulmaz.
 - Portal, canlıya alınmadan önce ayrı sızma testinden geçer.
-- Dava/uyuşmazlık dosyaları ve hukuki görüşler portalda paylaşıma kapalıdır: müşteri aynı zamanda davanın karşı tarafı olabilir.
 
 ## Kullanıcı: şirket hukuk birimi
 

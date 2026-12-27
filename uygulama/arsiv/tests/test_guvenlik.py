@@ -85,7 +85,7 @@ class YetkiTest(Temel):
 
 class GirisTest(Temel):
     def test_tum_sayfalar_giris_ve_2fa_ister(self):
-        yollar = ["/", "/ara/", "/yukle/", "/yuklemeler/", "/kontrol/", "/kapak/", "/kapak/ayrac/", "/musteri-aktar/", "/musteriler/", "/musteri/1/", "/musteri-aktar/sablon/", "/dosya-ara/",
+        yollar = ["/", "/ara/", "/yukle/", "/yuklemeler/", "/kontrol/", "/kapak/", "/kapak/ayrac/", "/musteri-aktar/", "/musteriler/", "/musteri/1/", "/musteri/1/portal/", "/musteri/1/portal/onizleme/", "/musteri-aktar/sablon/", "/dosya-ara/",
                   "/denetim/", "/yonetim/", "/yonetim/login/", "/yonetim/arsiv/dosya/", "/2fa/yedek-kodlar/"]
         yarim = self.giris(self.ortak, dogrulanmis=False)
         for yol in yollar:

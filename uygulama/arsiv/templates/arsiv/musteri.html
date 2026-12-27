@@ -2,7 +2,7 @@
 {% block baslik %}{{ m.ad }}{% endblock %}
 {% block icerik %}
 <div class="baslik"><h1>{{ m.ad }}{% if m.il %} <span class="rozet">{{ m.get_il_display }}</span>{% endif %}</h1>
-  <a class="dugme" href="{% url 'arama' %}?musteri={{ m.pk }}">Tüm belgeleri ({{ belge_sayisi }})</a></div>
+  <span>{% if user.rol == "ORTAK" %}<a class="dugme" href="{% url 'musteri_portal' m.pk %}">Müşteri erişimi</a> {% endif %}<a class="dugme" href="{% url 'arama' %}?musteri={{ m.pk }}">Tüm belgeleri ({{ belge_sayisi }})</a></span></div>
 {% if akislar or akis_form %}<section class="cam musteri akislar">
   <div class="baslik"><h2>İş akışları</h2>
   {% if akis_form %}<form method="post" action="{% url 'akis_baslat' m.pk %}" class="satir">{% csrf_token %}

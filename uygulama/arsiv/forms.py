@@ -2,7 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from .iller import BOLGELER, IL_SECENEK
-from .models import AkisSablonu, Belge, BelgeTuru, Dosya, Musteri
+from .models import AkisSablonu, Belge, BelgeTuru, Dosya, Musteri, PortalHesabi
 
 
 class TarihKutusu(forms.DateInput):
@@ -76,6 +76,18 @@ class AkisForm(forms.Form):
         super().__init__(*a, **k)
         self.fields["akis_dosya"].queryset = dosyalar.filter(genel=False)
         self.fields["akis_dosya"].label_from_instance = lambda d: f"{d.no} {d.konu}".strip()
+
+
+class PortalHesapForm(forms.ModelForm):
+    class Meta:
+        model = PortalHesabi
+        fields = ["ad", "eposta"]
+
+    def clean_eposta(self):
+        e = self.cleaned_data["eposta"].strip().lower()
+        if PortalHesabi.objects.filter(eposta=e).exists():
+            raise forms.ValidationError("Bu e-posta adresiyle bir hesap zaten var.")
+        return e
 
 
 class KapakForm(DosyaliForm, forms.Form):

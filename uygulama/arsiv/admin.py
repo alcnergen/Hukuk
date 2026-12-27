@@ -91,7 +91,7 @@ class DosyaPanel(Temel):
 
 @admin.register(BelgeTuru, site=site)
 class TurPanel(Temel):
-    list_display = ["ad", "mali", "tutanak"]
+    list_display = ["ad", "mali", "tutanak", "paylasilabilir"]
 
 
 class SablonAdimiSatiri(admin.TabularInline):

@@ -1,0 +1,21 @@
+{% load static %}<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="robots" content="noindex, nofollow">
+  <title>{% block baslik %}Giriş{% endblock %} · Müşteri Portalı</title>
+  <link rel="stylesheet" href="{% static 'arsiv/stil.css' %}">
+</head>
+<body>
+<header class="ust">
+  <a class="marka" href="{% url 'genel' %}">Müşteri Portalı</a>
+  {% if user.is_authenticated %}<form method="post" action="{% url 'cikis' %}" class="sag">{% csrf_token %}
+    <span>{{ user.ad }}</span> <button class="dugme">Çıkış</button></form>{% endif %}
+</header>
+<main>
+  {% for m in messages %}<p class="mesaj {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+  {% block icerik %}{% endblock %}
+</main>
+</body>
+</html>
