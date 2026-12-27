@@ -125,3 +125,10 @@ OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 - Sayılar yalnızca kullanıcının görebildiği müşterilerden hesaplanır. Gizli dosya engeli sayıları da etkiler; sistem yöneticisi ve denetçi sayı görmez.
 - Harita çizimi depodadır (`arsiv/veri/`, MIT); dış harita servisine istek gitmez.
 - Ölçüm: 754 bin belge, 151 bin dosya, 21 bin müşteride sayılar 0,23–0,52 sn. Toplu taramadan sonra yeniden ölçülmeli.
+
+## Excel'den müşteri aktarma
+
+- Yalnızca hukuk müdürü (`/musteri-aktar/`). Dosya okunur, önizleme gösterilir; onaya kadar müşteri kaydı değişmez.
+- Aynı müşteri, büyük/küçük harf ve boşluk farkı yok sayılarak ada göre bulunur. "Ltd. Şti." ile "Limited Şirketi" gibi yazım farkları **ayrı müşteri** sayılır.
+- Kayıtlı il yalnızca kutu işaretlenirse değişir. Dosyadaki boş il kayıtlı ili silmez. Aktarma hiçbir müşteriyi silmez.
+- Yüklenen dosya saklanmaz; ad ve il listesi onayda, vazgeçmede veya bir gün sonraki ilk yüklemede silinir. Denetim izine sayılar ve dosya özeti yazılır.

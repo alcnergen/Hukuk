@@ -1,0 +1,5 @@
+{% if liste %}<details class="cam"{% if acik %} open{% endif %}><summary>{{ baslik }} ({{ liste|length }})</summary>
+{% if not_ %}<p class="bilgi">{{ not_ }}</p>{% endif %}
+<div class="kaydir"><table><thead><tr><th scope="col">Satır</th><th scope="col">Müşteri</th><th scope="col">{{ son }}</th></tr></thead><tbody>
+{% for x in liste|slice:":200" %}<tr>{% if x.ad %}<td>{{ x.no }}</td><td>{{ x.ad }}</td><td>{% if x.eski %}{{ x.eski }} → {% endif %}{{ x.il|default:"—" }}</td>{% else %}<td>{{ x.0 }}</td><td>{{ x.1|default:"—" }}</td><td>{{ x.2 }}</td>{% endif %}</tr>{% endfor %}
+</tbody></table></div>{% if liste|length > 200 %}<p class="bilgi">İlk 200 satır gösteriliyor.</p>{% endif %}</details>{% endif %}

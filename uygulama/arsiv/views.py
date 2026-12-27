@@ -6,7 +6,7 @@ from django.conf import settings
 from django.contrib import messages
 from django.core.exceptions import PermissionDenied
 from django.core.paginator import Paginator
-from django.db import connection, transaction
+from django.db import IntegrityError, connection, transaction
 from django.db.models import Q
 from django.http import FileResponse, HttpResponse, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
@@ -15,11 +15,12 @@ from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
 from django.views.decorators.http import require_GET
 
+from . import aktar
 from . import arama as motor
 from . import denetim as iz
 from . import kapak as kapaklar
 from .forms import AramaForm, BelgeForm, KapakForm, YuklemeForm
-from .models import Belge, Denetim, Dosya, IsciNabzi, Kapak, Rol, Yukleme
+from .models import Belge, Denetim, Dosya, IsciNabzi, Kapak, MusteriAktarim, Rol, Yukleme
 from .ozet import ozet as ozetle
 
 IMZALAR = {b"%PDF-": ".pdf", b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"II*\0": ".tif", b"MM\0*": ".tif"}
@@ -205,6 +206,64 @@ def dosya_ara(istek):
     liste = Dosya.objects.gorunur(istek.user).select_related("musteri").filter(
         Q(no__icontains=q) | Q(musteri__ad__icontains=q) | Q(esas_no__icontains=q))[:15] if q else []
     return JsonResponse({"dosyalar": [{"no": d.no, "ad": str(d)} for d in liste]})
+
+
+def _mudur(istek):
+    if istek.user.rol != Rol.ORTAK:
+        raise PermissionDenied
+
+
+def musteri_aktar(istek):
+    _mudur(istek)
+    if istek.method == "POST" and (f := istek.FILES.get("dosya")):
+        try:
+            if f.size > aktar.DOSYA_SINIRI:
+                raise aktar.AktarimHatasi(f"Dosya en çok {aktar.DOSYA_SINIRI // 1024 ** 2} MB olabilir.")
+            veri = f.read()
+            satirlar = aktar.oku(veri)
+        except aktar.AktarimHatasi as h:
+            messages.error(istek, str(h))
+        else:
+            MusteriAktarim.objects.filter(
+                Q(yukleyen=istek.user) | Q(zaman__lt=timezone.now() - timedelta(days=1))).delete()
+            a = MusteriAktarim.objects.create(yukleyen=istek.user, ad=Path(f.name).name[-255:], satirlar=satirlar,
+                                              sha256=hashlib.sha256(veri).hexdigest())
+            return redirect("musteri_aktar_onay", a.pk)
+    return render(istek, "arsiv/musteri_aktar.html", {
+        "sinir_mb": aktar.DOSYA_SINIRI // 1024 ** 2, "satir_siniri": f"{aktar.SATIR_SINIRI:,}".replace(",", ".")})
+
+
+def musteri_aktar_onay(istek, kimlik):
+    _mudur(istek)
+    if istek.method != "POST":
+        a = get_object_or_404(MusteriAktarim, pk=kimlik, yukleyen=istek.user)
+        return render(istek, "arsiv/musteri_aktar_onay.html", {
+            "a": a, "s": aktar.karsilastir(a.satirlar, istek.user), "satir": len(a.satirlar)})
+    if "vazgec" in istek.POST:
+        MusteriAktarim.objects.filter(pk=kimlik, yukleyen=istek.user).delete()
+        messages.info(istek, "Aktarma iptal edildi. Hiçbir kayıt değişmedi.")
+        return redirect("musteri_aktar")
+    try:
+        with transaction.atomic():
+            # Kilit, çift tıklamada listenin iki kez işlenmesini önler.
+            a = get_object_or_404(MusteriAktarim.objects.select_for_update(), pk=kimlik, yukleyen=istek.user)
+            sonuc = aktar.uygula(a.satirlar, istek.user, ili_degistir="ili_degistir" in istek.POST)
+            iz.yaz(istek, "MUSTERI_AKTARMA", a.pk, ad=a.ad, sha256=a.sha256, **sonuc)
+            a.delete()
+    except IntegrityError:  # bu sırada aynı müşteri elle eklenmiş
+        messages.error(istek, "Aktarma sırasında müşteri listesi değişti. Yeni durumu kontrol edip yeniden onaylayın.")
+        return redirect("musteri_aktar_onay", kimlik)
+    messages.success(istek, f"Aktarma tamamlandı: {sonuc['yeni']} yeni müşteri, "
+                            f"{sonuc['il_eklenen'] + sonuc['il_degisen']} il güncellemesi.")
+    return redirect("genel")
+
+
+@require_GET
+def musteri_sablon(istek):
+    _mudur(istek)
+    return HttpResponse(aktar.sablon(), headers={
+        "Content-Type": "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+        "Content-Disposition": 'attachment; filename="musteri-sablonu.xlsx"'})
 
 
 @require_GET

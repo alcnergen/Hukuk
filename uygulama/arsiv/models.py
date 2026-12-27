@@ -74,6 +74,16 @@ class Musteri(models.Model):
         return self.ad
 
 
+class MusteriAktarim(models.Model):
+    """Onay bekleyen Excel listesi. Onaylanınca, vazgeçilince veya bir gün sonra silinir."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    yukleyen = models.ForeignKey(Kullanici, models.CASCADE)
+    ad = models.CharField(max_length=255)
+    sha256 = models.CharField(max_length=64)
+    satirlar = models.JSONField()
+    zaman = models.DateTimeField(auto_now_add=True)
+
+
 class DosyaSorgu(models.QuerySet):
     def engelsiz(self, k):
         """Engel her rolü, hukuk müdürünü de bağlar."""

@@ -1,0 +1,25 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Aktarma önizlemesi{% endblock %}
+{% block icerik %}
+<div class="orta">
+<h1>Aktarma önizlemesi: {{ a.ad }}</h1>
+<p class="bilgi">{{ satir }} satır okundu. Onaylayana kadar hiçbir kayıt değişmez.</p>
+<dl class="sayilar">
+  <div class="cam"><dt>Eklenecek müşteri</dt><dd>{{ s.yeni|length }}</dd></div>
+  <div class="cam"><dt>İli tamamlanacak</dt><dd>{{ s.il_eklenecek|length }}</dd></div>
+  <div class="cam"><dt>İli farklı</dt><dd>{{ s.il_farkli|length }}</dd></div>
+  <div class="cam"><dt>Değişmeyecek</dt><dd>{{ s.ayni }}</dd></div>
+  <div class="cam"><dt>Atlanan satır</dt><dd>{{ s.atlanan|length }}</dd></div>
+</dl>
+<form method="post" class="cam onay">{% csrf_token %}
+  {% if s.il_farkli %}<label><input type="checkbox" name="ili_degistir"> İli farklı olan {{ s.il_farkli|length }} müşterinin kayıtlı ilini dosyadakiyle değiştir</label>{% endif %}
+  {% if s.yeni or s.il_eklenecek or s.il_farkli %}<button class="dugme ana">Onayla ve aktar</button>{% else %}<p>Bu dosyada aktarılacak yeni bilgi yok.</p>{% endif %}
+  <button class="dugme" name="vazgec" value="1">Vazgeç</button>
+</form>
+{% include "arsiv/_aktar_tablo.html" with liste=s.il_taninmadi baslik="İli tanınmayan" son="Dosyadaki değer" acik=1 not_="Bu müşteriler ilsiz aktarılır ve haritada görünmez. Dosyada düzeltip yeniden yükleyebilirsiniz." %}
+{% include "arsiv/_aktar_tablo.html" with liste=s.il_farkli baslik="İli farklı" son="Kayıtlı → dosyadaki" acik=1 %}
+{% include "arsiv/_aktar_tablo.html" with liste=s.atlanan baslik="Atlanan satırlar" son="Neden" acik=1 %}
+{% include "arsiv/_aktar_tablo.html" with liste=s.yeni baslik="Eklenecek müşteriler" son="İl" acik=1 %}
+{% include "arsiv/_aktar_tablo.html" with liste=s.il_eklenecek baslik="İli tamamlanacak" son="İl" %}
+</div>
+{% endblock %}

@@ -1,0 +1,21 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Müşteri aktar{% endblock %}
+{% block icerik %}
+<div class="dar">
+<h1>Excel'den müşteri aktar</h1>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <label class="birak" id="birak">
+    <strong>Excel dosyasını buraya sürükleyin veya seçmek için tıklayın</strong>
+    <span>.xlsx veya .csv · en çok {{ sinir_mb }} MB ve {{ satir_siniri }} satır</span>
+    <input type="file" name="dosya" required accept=".xlsx,.csv">
+    <span id="secilen" aria-live="polite"></span>
+  </label>
+  <button class="dugme ana">Oku ve önizle</button>
+  <a class="dugme" href="{% url 'musteri_sablon' %}">Boş şablonu indir</a>
+</form>
+<div class="kutu aciklama">
+  <p><strong>Gerekli sütunlar:</strong> “Müşteri adı” (veya “Unvan”, “Firma”, “Cari adı”) ve “İl” (veya “Şehir”, “Plaka”). Diğer sütunlar okunmaz ve saklanmaz.</p>
+  <p>Bu adımda hiçbir kayıt değişmez. Önce ne ekleneceğini görür, sonra onaylarsınız.</p>
+</div>
+</div>
+{% endblock %}

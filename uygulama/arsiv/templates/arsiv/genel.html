@@ -34,7 +34,7 @@
     <footer>
       <ul class="lejant il-etiket" aria-label="Renk açıklaması: ildeki müşteri sayısı"><li><i class="s0"></i>Yok</li>{% for l in o.il_lejant %}<li><i class="s{{ l.seviye }}"></i>{{ l.ad }}</li>{% endfor %}</ul>
       <ul class="lejant bolge-etiket" aria-label="Renk açıklaması: bölgedeki müşteri sayısı"><li><i class="s0"></i>Yok</li>{% for l in o.bolge_lejant %}<li><i class="s{{ l.seviye }}"></i>{{ l.ad }}</li>{% endfor %}</ul>
-      {% if o.ilsiz %}<p class="bilgi">{{ o.ilsiz }} müşterinin ili girilmemiş; haritada görünmez.</p>{% endif %}
+      {% if o.ilsiz %}<p class="bilgi">{{ o.ilsiz }} müşterinin ili girilmemiş; haritada görünmez.{% if user.rol == "ORTAK" %} <a href="{% url 'musteri_aktar' %}">Excel'den tamamla</a>{% endif %}</p>{% endif %}
     </footer>
     <div class="ipucu" id="ipucu" hidden></div>
   </section>
