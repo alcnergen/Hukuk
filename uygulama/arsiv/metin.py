@@ -46,9 +46,13 @@ _ESAS = re.compile(r"(?:esas\s*(?:no|numarasi)?\s*[:.]*\s*((?:19|20)\d{2})\s*/\s
                    r"|((?:19|20)\d{2})\s*/\s*(\d+)\s*(?:e\b|esas)")
 
 
+# Belgenin başlığında tür adı aynen geçmeyebilir.
+_TUR_IPUCU = {"dava dilekcesi": ("hakimligine",), "mahkeme karari": ("gerekceli karar", "turk milleti adina")}
+
+
 def oner(metin, turler):
     """Metinden tarih, esas no ve tür önerir. Yalnızca öneridir; insan onaylar."""
-    s = sadelestir(metin)
+    s = " ".join(sadelestir(metin).split())  # satır sonunda bölünen ifadeler birleşsin
     oneri = {}
     for m in _TARIH.finditer(s):
         g, a, y = (m[1], m[2], m[3]) if m[1] else (m[4], AYLAR[m[5]], m[6])
@@ -62,7 +66,8 @@ def oner(metin, turler):
     if m := _ESAS.search(s):
         oneri["esas_no"] = f"{m[1] or m[3]}/{m[2] or m[4]}"
     # Başlık sayfanın üstündedir: metinde en önce geçen tür adı kazanır.
-    adaylar = [(s.find(sadelestir(ad)), kimlik) for kimlik, ad in turler]
+    adaylar = [(s.find(ifade), kimlik) for kimlik, ad in turler
+               for ifade in (sadelestir(ad), *_TUR_IPUCU.get(sadelestir(ad), ()))]
     adaylar = [a for a in adaylar if a[0] >= 0]
     if adaylar:
         oneri["tur"] = min(adaylar)[1]

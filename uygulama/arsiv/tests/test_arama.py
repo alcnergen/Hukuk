@@ -80,6 +80,13 @@ class OneriTest(SimpleTestCase):
                          {"tarih": "2022-03-14", "esas_no": "2020/7"})
         self.assertEqual(oner("", self.TURLER), {})
 
+    def test_basligi_tur_adindan_farkli_belgeler(self):
+        turler = [*self.TURLER, (4, "Dava dilekçesi"), (5, "Mahkeme kararı")]
+        for metin, tur in (("TİCARET MAHKEMESİ\nSAYIN HÂKİMLİĞİNE\nkira sözleşmesi ve fatura", 4),
+                           ("KONU: alacak talepli dava\ndilekçesi, kira sözleşmesi", 4),
+                           ("MAHKEMESİ\nGEREKÇELİ KARAR\nkira sözleşmesinin varlığı", 5)):
+            self.assertEqual(oner(metin, turler)["tur"], tur)
+
     def test_sadelestirme_uzunlugu_korur(self):
         s = "İIıiŞĞÜÖÇâ"
         self.assertEqual(sadelestir(s), "iiiisguoca")
