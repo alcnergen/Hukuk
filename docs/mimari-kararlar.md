@@ -104,3 +104,11 @@ hedef 1-2 gün olmalıdır.
 
 PostgreSQL araması pilot için yeterli, 2,5 milyon belge için **yetersizdir**.
 OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
+
+## Müvekkil portalı ve kiralık sunucu (planlandı, henüz kurulmadı)
+
+- Müvekkiller ana arşive girmez. Portal, Türkiye'de kiralanacak sunucuda ayrı bir uygulama ve ayrı veritabanı olarak çalışır; yalnızca açıkça paylaşılan belgelerin kopyasını tutar.
+- Varsayılan olarak hiçbir belge paylaşılmaz. Paylaşım belge bazındadır, süreli olabilir ve geri alınabilir. İki adımlı doğrulama zorunludur, görüntüleme ve indirmeler kaydedilir.
+- Aktarım bürodan portala doğru başlatılır; portal ana arşive bağlantı açamaz.
+- Aynı kiralık sunucu şifreli dış yedeği ve acil durum kurulumunu da barındırır. Yedeğin şifre anahtarı bu sunucuda tutulmaz.
+- Portal, canlıya alınmadan önce ayrı sızma testinden geçer.
