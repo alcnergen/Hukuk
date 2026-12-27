@@ -221,7 +221,7 @@ def calistir(ayar, simdi=None):
             saglikli = False
 
     # Sinyal "ajan yaşıyor ve haber verebiliyor" demektir. Dışarıdaki izleyici
-    # sinyal kesilince alarm verir; böylece büro tamamen çökse de fark edilir.
+    # sinyal kesilince alarm verir; böylece şirket tamamen çökse de fark edilir.
     if saglikli and (url := g.get("yasam_sinyali_url")):
         try:
             urllib.request.urlopen(url, timeout=10).close()

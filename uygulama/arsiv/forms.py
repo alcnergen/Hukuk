@@ -15,7 +15,7 @@ class DosyaNoAlani(forms.CharField):
     def __init__(self, **k):
         k.setdefault("widget", forms.TextInput(attrs={
             "list": "dosyalar", "autocomplete": "off", "data-dosya-ara": "",
-            "placeholder": "Dosya no veya müvekkil yazın"}))
+            "placeholder": "Dosya no veya müşteri yazın"}))
         super().__init__(label=k.pop("label", "Dosya"), **k)
 
 
@@ -81,7 +81,7 @@ class AramaForm(forms.Form):
     q = forms.CharField(required=False, max_length=300)
     yil = forms.IntegerField(required=False, min_value=1900, max_value=2100, label="Yıl")
     tur = forms.ModelChoiceField(BelgeTuru.objects, required=False, label="Belge türü", empty_label="Hepsi")
-    muvekkil = forms.ModelChoiceField(Muvekkil.objects.none(), required=False, label="Müvekkil",
+    muvekkil = forms.ModelChoiceField(Muvekkil.objects.none(), required=False, label="Müşteri",
                                       empty_label="Hepsi")
     dosya_no = DosyaNoAlani(required=False, label="Dosya no")
     esas_no = forms.CharField(required=False, label="Esas no")
@@ -92,6 +92,6 @@ class AramaForm(forms.Form):
         super().__init__(*a, **k)
         for alan in self.fields.values():  # filtreler arama kutusunun formu dışında durur
             alan.widget.attrs["form"] = "arama"
-        # Göremediği müvekkilin adı listede de çıkmaz.
+        # Göremediği müşterinin adı listede de çıkmaz.
         belgeler = Belge.objects.gorunur(kullanici)
         self.fields["muvekkil"].queryset = Muvekkil.objects.filter(dosya__in=belgeler.values("dosya")).distinct()

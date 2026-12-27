@@ -4,7 +4,7 @@
 
 {$ARSIV_ALAN_ADI} {
 	# Sunucu internete kapalı olduğu için sertifikayı Caddy'nin kendi kurumu verir.
-	# Kök sertifika büro bilgisayarlarına bir kez yüklenir (bkz. README).
+	# Kök sertifika şirket bilgisayarlarına bir kez yüklenir (bkz. README).
 	tls internal
 	request_body {
 		max_size 2GB

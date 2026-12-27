@@ -1,8 +1,8 @@
 # Hukuk Arşivi
 
-Hukuk bürosu için belge arşivi: yükleme, OCR, arama, dosya bazlı yetki.
+Şirket hukuk birimi için belge arşivi: yükleme, OCR, arama, dosya bazlı yetki.
 
-> **Gerçek müvekkil belgesi yüklemeyin.** Bu ilk sürümdür; aşağıdaki
+> **Gerçek müşteri belgesi yüklemeyin.** Bu ilk sürümdür; aşağıdaki
 > "Canlıya geçmeden önce" listesi tamamlanmamıştır.
 
 | Klasör | İçerik |
@@ -22,11 +22,11 @@ Docker gerekir. `kurulum/` klasöründe:
     docker compose exec -e ARSIV_GELISTIRME=1 web python manage.py ornek_veri
 
 Son komut boş veritabanına **sahte** kullanıcı ve belgeler ekler; şifreyi ekrana
-yazar. Gerçek kurulumda çalıştırmayın, yerine ilk ortağı açın:
+yazar. Gerçek kurulumda çalıştırmayın, yerine ilk hukuk müdürünü açın:
 
     docker compose exec web python manage.py createsuperuser
 
-`ARSIV_ALAN_ADI` bilgisayarınızda sunucuya yönlenmelidir (büro DNS'i veya hosts
+`ARSIV_ALAN_ADI` bilgisayarınızda sunucuya yönlenmelidir (şirket DNS'i veya hosts
 dosyası). Tarayıcı uyarı vermesin diye Caddy'nin kök sertifikasını bilgisayarlara
 yükleyin: `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .`
 
@@ -34,14 +34,14 @@ yükleyin: `docker compose cp caddy:/data/caddy/pki/authorities/local/root.crt .
 
 | Rol | Görür | Yapar |
 |---|---|---|
-| Yönetici ortak | Engellenmediği tüm dosyalar | Müvekkil, dosya, yetki, rol yönetimi |
+| Hukuk müdürü | Engellenmediği tüm dosyalar | Müşteri, dosya, yetki, rol yönetimi |
 | Avukat | Sorumlusu olduğu veya izin verilen dosyalar | Yükler, düzenler, indirir |
-| Stajyer / sekreter | İzin verilen dosyalar | Yükler, düzenler; indirme ayrıca açılır |
+| Uzman / asistan | İzin verilen dosyalar | Yükler, düzenler; indirme ayrıca açılır |
 | Muhasebe | Yalnızca mali türdeki belgeler | Görüntüler, indirir |
 | Sistem yöneticisi | Hiçbir belge | Hesap açar, şifre sıfırlar |
 | Denetçi | Yalnızca denetim izi | - |
 
-"Engel" yetkisi menfaat çatışması içindir ve ortağı da bağlar.
+"Engel" yetkisi gizli dosyalar içindir (ör. çalışanın taraf olduğu dava) ve hukuk müdürünü de bağlar.
 
 ## Sık komutlar
 
@@ -58,7 +58,7 @@ PostgreSQL, `tesseract-ocr-tur`, `ghostscript` ve DejaVu yazı tipi gerekir.
 
 ## Canlıya geçmeden önce
 
-- [ ] Alarm e-postası ve büro dışı yaşam sinyali izleyicisi
+- [ ] Alarm e-postası ve şirket dışı yaşam sinyali izleyicisi
 - [ ] Belgelerin ve veritabanı yedeğinin sağlayıcıya şifreli, silinemez kopyası; geri yükleme tatbikatı
 - [ ] `/srv/arsiv` ve yedekler için disk şifreleme (LUKS)
 - [ ] Denetim özetinin her gün sistem dışına yazılması

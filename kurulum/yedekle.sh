@@ -1,5 +1,5 @@
 #!/bin/sh
-# Veritabanını yerel yedek klasörüne alır. Belgeleri ve büro dışı kopyayı KAPSAMAZ.
+# Veritabanını yerel yedek klasörüne alır. Belgeleri ve şirket dışı kopyayı KAPSAMAZ.
 # Kullanım: yedekle.sh [klasör]
 set -eu
 cd "$(dirname "$0")"

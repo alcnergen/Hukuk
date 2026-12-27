@@ -15,7 +15,7 @@ def vektor(metin):
 
 
 def meta_guncelle(belgeler):
-    """Belgenin kendi metninde geçmese de müvekkil, dosya no vb. ile bulunmasını sağlar."""
+    """Belgenin kendi metninde geçmese de müşteri, dosya no vb. ile bulunmasını sağlar."""
     for b in belgeler.select_related("dosya__muvekkil", "dosya__sorumlu", "tur").iterator(chunk_size=500):
         d = b.dosya
         parcalar = [b.baslik, d.no, d.muvekkil.ad, d.konu, d.mahkeme, d.esas_no, d.karar_no, d.karsi_taraf,

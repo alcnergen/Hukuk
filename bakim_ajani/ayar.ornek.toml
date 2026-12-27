@@ -3,7 +3,7 @@
 durum_klasoru = "/var/lib/bakim-ajani"
 bildirim_esigi = 2      # aynı durum art arda kaç kez görülünce haber verilsin
 hatirlatma_saat = 12
-# Büro dışında çalışan bir izleyicinin adresi (sinyal kesilince o alarm verir):
+# Şirket dışında çalışan bir izleyicinin adresi (sinyal kesilince o alarm verir):
 # yasam_sinyali_url = "https://izleme.example.com/ping/KIMLIK"
 
 [onarim]

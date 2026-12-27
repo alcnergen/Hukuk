@@ -2,7 +2,7 @@
 {% block baslik %}Ara{% endblock %}
 {% block icerik %}
 <form method="get" class="arama" id="arama">
-  <input type="search" name="q" value="{{ q }}" aria-label="Arşivde ara" placeholder="Örn. 2022 fatura müvekkil adı  ·  2022/145  ·  &quot;kira sözleşmesi&quot;" autofocus>
+  <input type="search" name="q" value="{{ q }}" aria-label="Arşivde ara" placeholder="Örn. 2022 fatura müşteri adı  ·  2022/145  ·  &quot;kira sözleşmesi&quot;" autofocus>
   <button class="dugme ana">Ara</button>
 </form>
 {% if etiketler %}<p class="etiketler">Filtre olarak anlaşıldı: {% for e in etiketler %}<span class="rozet">{{ e }}</span> {% endfor %}

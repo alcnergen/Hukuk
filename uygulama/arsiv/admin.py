@@ -1,6 +1,6 @@
 """Yönetim paneli. İzinler Django gruplarından değil, yalnızca rolden gelir.
 
-Yönetici ortak: müvekkil, dosya, yetki, rol. Sistem yöneticisi: yalnızca hesap
+Hukuk müdürü: müşteri, dosya, yetki, rol. Sistem yöneticisi: yalnızca hesap
 açma ve şifre; rol veremez, belge ve dosya göremez.
 """
 from django import forms
@@ -136,7 +136,7 @@ class KullaniciPanel(Temel, UserAdmin):
     actions = ["iki_faktor_sifirla"]
 
     def has_change_permission(self, request, obj=None):
-        # Sistem yöneticisi bir ortağın şifresini değiştirip hesabına giremesin.
+        # Sistem yöneticisi hukuk müdürünün şifresini değiştirip hesabına giremesin.
         if obj is not None and request.user.rol == Rol.SISTEM and obj.rol == Rol.ORTAK:
             return False
         return super().has_change_permission(request, obj)

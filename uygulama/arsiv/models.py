@@ -8,9 +8,9 @@ from django.db.models import Q
 
 
 class Rol(models.TextChoices):
-    ORTAK = "ORTAK", "Yönetici ortak"
+    ORTAK = "ORTAK", "Hukuk müdürü"
     AVUKAT = "AVUKAT", "Avukat"
-    PERSONEL = "PERSONEL", "Stajyer / sekreter"
+    PERSONEL = "PERSONEL", "Uzman / asistan"
     MUHASEBE = "MUHASEBE", "Muhasebe"
     SISTEM = "SISTEM", "Sistem yöneticisi"
     DENETCI = "DENETCI", "Denetçi"
@@ -30,7 +30,7 @@ class Kullanici(AbstractUser):
     rol = models.CharField(max_length=10, choices=Rol, default=Rol.PERSONEL)
     indirebilir = models.BooleanField(
         "belge indirebilir", default=False,
-        help_text="Yalnızca stajyer/sekreter için geçerlidir; diğer roller indirebilir.")
+        help_text="Yalnızca uzman/asistan için geçerlidir; diğer roller indirebilir.")
     objects = KullaniciYonetici()
 
     class Meta:
@@ -50,7 +50,7 @@ class Muvekkil(models.Model):
 
     class Meta:
         ordering = ["ad"]
-        verbose_name, verbose_name_plural = "müvekkil", "müvekkiller"
+        verbose_name, verbose_name_plural = "müşteri", "müşteriler"
 
     def __str__(self):
         return self.ad
@@ -58,7 +58,7 @@ class Muvekkil(models.Model):
 
 class DosyaSorgu(models.QuerySet):
     def engelsiz(self, k):
-        """Menfaat çatışması engeli her rolü, ortağı da bağlar."""
+        """Engel her rolü, hukuk müdürünü de bağlar."""
         engel = Yetki.objects.filter(kullanici=k, tur=Yetki.ENGEL)
         return self.exclude(
             id__in=engel.filter(dosya__isnull=False).values("dosya")
@@ -80,8 +80,9 @@ class DosyaSorgu(models.QuerySet):
 
 
 class Dosya(models.Model):
-    no = models.CharField("büro dosya no", max_length=50, unique=True)
-    muvekkil = models.ForeignKey(Muvekkil, models.PROTECT, verbose_name="müvekkil")
+    no = models.CharField("dosya no", max_length=50, unique=True)
+    muvekkil = models.ForeignKey(Muvekkil, models.PROTECT, verbose_name="müşteri",
+                                 help_text="Müşteri yoksa tedarikçi, kurum veya ilgili birim yazılabilir.")
     konu = models.CharField(max_length=300, blank=True)
     mahkeme = models.CharField(max_length=200, blank=True)
     esas_no = models.CharField(max_length=30, blank=True)
@@ -103,10 +104,10 @@ class Dosya(models.Model):
 class Yetki(models.Model):
     IZIN, ENGEL = "IZIN", "ENGEL"
     kullanici = models.ForeignKey(Kullanici, models.CASCADE, verbose_name="kullanıcı")
-    tur = models.CharField("tür", max_length=5, choices=[(IZIN, "İzin"), (ENGEL, "Engel (menfaat çatışması)")],
+    tur = models.CharField("tür", max_length=5, choices=[(IZIN, "İzin"), (ENGEL, "Engel (gizli dosya)")],
                            default=IZIN)
-    muvekkil = models.ForeignKey(Muvekkil, models.CASCADE, null=True, blank=True, verbose_name="müvekkil",
-                                 help_text="Müvekkilin tüm dosyaları için")
+    muvekkil = models.ForeignKey(Muvekkil, models.CASCADE, null=True, blank=True, verbose_name="müşteri",
+                                 help_text="Müşterinin tüm dosyaları için")
     dosya = models.ForeignKey(Dosya, models.CASCADE, null=True, blank=True, help_text="Tek dosya için")
 
     class Meta:
@@ -115,7 +116,7 @@ class Yetki(models.Model):
             name="yetki_tek_hedef",
             condition=Q(muvekkil__isnull=True, dosya__isnull=False)
             | Q(muvekkil__isnull=False, dosya__isnull=True),
-            violation_error_message="Müvekkil veya dosyadan yalnızca birini seçin.")]
+            violation_error_message="Müşteri veya dosyadan yalnızca birini seçin.")]
 
     def __str__(self):
         return f"{self.kullanici} – {self.get_tur_display()} – {self.dosya or self.muvekkil}"

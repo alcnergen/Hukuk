@@ -37,7 +37,7 @@ def _sayfa(kod, baslik, satirlar):
 
 def kapak_pdf(k):
     d = k.dosya
-    satirlar = [f"Dosya: {d.no}", f"Müvekkil: {d.muvekkil.ad}"]
+    satirlar = [f"Dosya: {d.no}", f"Müşteri: {d.muvekkil.ad}"]
     if d.esas_no:
         satirlar.append(f"Esas no: {d.esas_no}")
     if k.tur:

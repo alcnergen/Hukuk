@@ -4,7 +4,7 @@
 - Başlangıç hacmi: 2,5 milyon **tekil belge**; hepsi kâğıt, tarama henüz yapılmadı.
 - Alarm e-postası sonra kurulacak. O zamana kadar bildirimler yalnızca sunucu
   günlüğüne yazılır, kimseye ulaşmaz. **Gerçek belge yüklenmeden önce kurulmalı.**
-- Veri yalnızca Türkiye'de: ana sistem büroda, ikinci kopya Türkiye'deki bir
+- Veri yalnızca Türkiye'de: ana sistem şirkette, ikinci kopya Türkiye'deki bir
   depolama sağlayıcısında.
 - Günlük bakım izlemesi: `bakim_ajani/`.
 
@@ -35,32 +35,32 @@ dahil günde 8.000 sayfa; yılda 250 iş günü.
   bunu bir gecede bitirir.
 - Önce ayıklama: saklama süresi dolmuş belge taranmadan imha değerlendirmesine
   alınır. Sıra: açık dosyalar, son 3 yıl, sonra geriye doğru; kalanlar istendikçe.
-- Her dosyanın önüne müvekkil ve dosya no içeren **barkodlu kapak sayfası**
+- Her dosyanın önüne müşteri ve dosya no içeren **barkodlu kapak sayfası**
   konur; sistem belgeleri ayırır ve ortak alanları kendisi doldurur.
 - Ayar: 300 DPI, gri ton veya siyah-beyaz; kaşe/imza önemliyse renkli.
 - Kalite: sayfa sayısı karşılaştırması ve her partiden örnek kontrol.
 - Tarama asılları otomatik olarak imha edilmez. Aslı gereken belgeler (senet,
   ıslak imzalı sözleşme vb.) için kararı avukat verir; fiziksel yer kaydedilir.
-- Dış firma kullanılırsa: tarama büro içinde, gizlilik ve veri işleyen
+- Dış firma kullanılırsa: tarama şirket içinde, gizlilik ve veri işleyen
   sözleşmesiyle, firmanın cihazında kopya kalmadan yapılır.
 - İlk iş: 1.000 belgelik pilot ile sayfa ortalamasını ve günlük hızı ölçmek.
 
 ## Yerleşim
 
-| | Büro (ana sistem) | Türkiye'deki sağlayıcı |
+| | Şirket (ana sistem) | Türkiye'deki sağlayıcı |
 |---|---|---|
 | Çalışan | Web, PostgreSQL, OpenSearch, OCR, S3 depo | Yalnızca depolama |
 | Veri | Güncel veri | Şifreli dosya kopyası, veritabanı yedeği, denetim izi özeti |
 | Koruma | Disk şifreleme, RAID, UPS, kilitli dolap | Object Lock, ayrı yönetici hesabı |
 
-- Yedekler **büroda** şifrelenip gönderilir; anahtar sağlayıcıda bulunmaz.
-- Anahtarın çevrimdışı bir kopyası büro dışında saklanır. O kopya yoksa,
-  büronun kaybında sağlayıcıdaki yedek açılamaz.
-- İki konum tek başına 3-2-1 değildir. Üçüncü kopya için büroda ayrı bir
+- Yedekler **şirkette** şifrelenip gönderilir; anahtar sağlayıcıda bulunmaz.
+- Anahtarın çevrimdışı bir kopyası şirket dışında saklanır. O kopya yoksa,
+  şirketin kaybında sağlayıcıdaki yedek açılamaz.
+- İki konum tek başına 3-2-1 değildir. Üçüncü kopya için şirkette ayrı bir
   yedek cihazı (NAS) gerekir. RAID kopya sayılmaz.
-- Büro dışından erişim VPN ile; sunucu internete açılmaz.
+- Şirket dışından erişim VPN ile; sunucu internete açılmaz.
 
-## Büro sunucusu (başlangıç önerisi)
+## Şirket sunucusu (başlangıç önerisi)
 - 16 çekirdek, 64 GB ECC RAM (128 GB'a genişleyebilir)
 - 2 x 2 TB NVMe (ayna): sistem, PostgreSQL, OpenSearch
 - 4 x 8 TB disk (RAID 10, ~16 TB net): belgeler
@@ -71,7 +71,7 @@ Bu hacimde OpenSearch, toplu aktarımdan önce kurulur; PostgreSQL araması yaln
 pilotta kullanılır.
 
 ## Felaket durumu
-Büro tamamen kaybolursa sağlayıcıda çalışan bir sunucu olmadığı için sistem,
+Şirket tamamen kaybolursa sağlayıcıda çalışan bir sunucu olmadığı için sistem,
 kiralanacak bir sunucuya yedekten kurulur. 5 TB'ın indirilmesi 1 Gbit/sn hatta
 en az ~11 saat sürer. 4 saatlik geri dönüş hedefi bu yerleşimle ancak belgeler
 yerinde (sağlayıcıdan) okunup önce veritabanı kurulursa gerçekçidir. Aksi halde
@@ -105,10 +105,16 @@ hedef 1-2 gün olmalıdır.
 PostgreSQL araması pilot için yeterli, 2,5 milyon belge için **yetersizdir**.
 OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 
-## Müvekkil portalı ve kiralık sunucu (planlandı, henüz kurulmadı)
+## Müşteri portalı ve kiralık sunucu (planlandı, henüz kurulmadı)
 
-- Müvekkiller ana arşive girmez. Portal, Türkiye'de kiralanacak sunucuda ayrı bir uygulama ve ayrı veritabanı olarak çalışır; yalnızca açıkça paylaşılan belgelerin kopyasını tutar.
+- Müşteriler ana arşive girmez. Portal, Türkiye'de kiralanacak sunucuda ayrı bir uygulama ve ayrı veritabanı olarak çalışır; yalnızca açıkça paylaşılan belgelerin kopyasını tutar.
 - Varsayılan olarak hiçbir belge paylaşılmaz. Paylaşım belge bazındadır, süreli olabilir ve geri alınabilir. İki adımlı doğrulama zorunludur, görüntüleme ve indirmeler kaydedilir.
-- Aktarım bürodan portala doğru başlatılır; portal ana arşive bağlantı açamaz.
+- Aktarım şirketten portala doğru başlatılır; portal ana arşive bağlantı açamaz.
 - Aynı kiralık sunucu şifreli dış yedeği ve acil durum kurulumunu da barındırır. Yedeğin şifre anahtarı bu sunucuda tutulmaz.
 - Portal, canlıya alınmadan önce ayrı sızma testinden geçer.
+- Dava/uyuşmazlık dosyaları ve hukuki görüşler portalda paylaşıma kapalıdır: müşteri aynı zamanda davanın karşı tarafı olabilir.
+
+## Kullanıcı: şirket hukuk birimi
+
+- Sistem bir hukuk bürosu için değil, bir şirketin hukuk birimi için kurulur. Dosyalar **müşteri** altında toplanır; KVKK açısından veri sorumlusu şirket tüzel kişiliğidir.
+- Kodda `Muvekkil` modeli ve `ORTAK` rolü eski adlarıyla durur; ekranda "Müşteri" ve "Hukuk müdürü" görünür.

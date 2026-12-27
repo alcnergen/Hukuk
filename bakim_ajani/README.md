@@ -1,6 +1,6 @@
 # Bakım ajanı
 
-Büro sunucusunda 5 dakikada bir çalışır; disk, servis, sertifika ve yedekleri
+Şirket sunucusunda 5 dakikada bir çalışır; disk, servis, sertifika ve yedekleri
 denetler, sorun çıkınca ve düzelince haber verir.
 
 **Yapmaz:** belge açmaz, dosya silmez, güncelleme kurmaz, yedekten geri yükleme
@@ -21,7 +21,7 @@ bir servisi yeniden başlatmaktır ve bu varsayılan olarak **kapalıdır**.
   `BAKIM_SMTP_SIFRE=...`.
 - Ajan kullanıcısının yedek klasörünü listeleyebilmesi gerekir; belge klasörünün
   içini okuma yetkisi vermeyin.
-- `yasam_sinyali_url` büro **dışındaki** bir izleyiciyi göstermelidir. Büronun
+- `yasam_sinyali_url` şirket **dışındaki** bir izleyiciyi göstermelidir. Şirketin
   elektriği veya interneti kesilirse bunu ancak dışarıdaki izleyici bildirebilir.
 
 ## Otomatik yeniden başlatmayı açmak

@@ -20,7 +20,7 @@ class Command(BaseCommand):
         if Kullanici.objects.exists():
             raise CommandError("Veritabanı boş değil.")
         k = {r: Kullanici.objects.create_user(r.lower(), password=SIFRE, rol=r) for r in Rol.values}
-        m = Muvekkil.objects.create(ad="Şahin İnşaat A.Ş.")
+        m = Muvekkil.objects.create(ad="Örnek Moda Perakende Ltd. Şti.")
         d = Dosya.objects.create(no="2022-017", muvekkil=m, konu="Alacak davası", esas_no="2022/145",
                                  mahkeme="İstanbul 3. Asliye Ticaret Mahkemesi", sorumlu=k["AVUKAT"])
         kapak = Kapak.objects.create(dosya=d, olusturan=k["AVUKAT"])
