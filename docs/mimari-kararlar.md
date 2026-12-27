@@ -1,7 +1,9 @@
 # Mimari kararlar
 
 ## Verilen kararlar
-- Başlangıç hacmi: 2,5 milyon **belge**.
+- Başlangıç hacmi: 2,5 milyon **tekil belge**; hepsi kâğıt, tarama henüz yapılmadı.
+- Alarm e-postası sonra kurulacak. O zamana kadar bildirimler yalnızca sunucu
+  günlüğüne yazılır, kimseye ulaşmaz. **Gerçek belge yüklenmeden önce kurulmalı.**
 - Veri yalnızca Türkiye'de: ana sistem büroda, ikinci kopya Türkiye'deki bir
   depolama sağlayıcısında.
 - Günlük bakım izlemesi: `bakim_ajani/`.
@@ -14,11 +16,34 @@
 | Asıl dosyalar | ~2,5 TB |
 | Asıl + aranabilir PDF kopyası | ~5 TB |
 | Çıkarılan metin | ~37,5 GB |
-| İlk OCR (3 sn/sayfa/çekirdek) | ~10.400 çekirdek-saat: 16 çekirdekte ~27, 32 çekirdekte ~14 gün |
-| 5 TB ilk kopyanın sağlayıcıya gönderimi | 100 Mbit/sn yüklemede en az ~4,6 gün |
+| Toplam OCR (3 sn/sayfa/çekirdek) | ~10.400 çekirdek-saat, tarama süresine yayılır |
+| Sağlayıcıya günlük kopya (5 istasyon) | ~16 GB; 100 Mbit/sn yüklemede ~20-25 dakika |
 
-Metin katmanı olan belgelere OCR gerekmez; oranı süreyi doğrudan düşürür.
 Bu değerler 1.000 sayfalık gerçek örnekle ölçülüp düzeltilecek.
+
+## Tarama (projenin darboğazı)
+
+Varsayım: bir istasyon (tarayıcı + operatör) hazırlık, zımba sökme ve kontrol
+dahil günde 8.000 sayfa; yılda 250 iş günü.
+
+| Belge başına | Toplam sayfa | 1 istasyon | 5 istasyon |
+|---|---|---|---|
+| 1 sayfa | 2,5 milyon | ~313 iş günü | ~63 iş günü |
+| 5 sayfa | 12,5 milyon | ~1.563 iş günü | ~313 iş günü (~15 ay) |
+
+- 5 istasyon günde 40.000 sayfa üretir; OCR'ı ~33 çekirdek-saattir. 16 çekirdek
+  bunu bir gecede bitirir.
+- Önce ayıklama: saklama süresi dolmuş belge taranmadan imha değerlendirmesine
+  alınır. Sıra: açık dosyalar, son 3 yıl, sonra geriye doğru; kalanlar istendikçe.
+- Her dosyanın önüne müvekkil ve dosya no içeren **barkodlu kapak sayfası**
+  konur; sistem belgeleri ayırır ve ortak alanları kendisi doldurur.
+- Ayar: 300 DPI, gri ton veya siyah-beyaz; kaşe/imza önemliyse renkli.
+- Kalite: sayfa sayısı karşılaştırması ve her partiden örnek kontrol.
+- Tarama asılları otomatik olarak imha edilmez. Aslı gereken belgeler (senet,
+  ıslak imzalı sözleşme vb.) için kararı avukat verir; fiziksel yer kaydedilir.
+- Dış firma kullanılırsa: tarama büro içinde, gizlilik ve veri işleyen
+  sözleşmesiyle, firmanın cihazında kopya kalmadan yapılır.
+- İlk iş: 1.000 belgelik pilot ile sayfa ortalamasını ve günlük hızı ölçmek.
 
 ## Yerleşim
 
@@ -36,7 +61,7 @@ Bu değerler 1.000 sayfalık gerçek örnekle ölçülüp düzeltilecek.
 - Büro dışından erişim VPN ile; sunucu internete açılmaz.
 
 ## Büro sunucusu (başlangıç önerisi)
-- 32 çekirdek, 128 GB ECC RAM
+- 16 çekirdek, 64 GB ECC RAM (128 GB'a genişleyebilir)
 - 2 x 2 TB NVMe (ayna): sistem, PostgreSQL, OpenSearch
 - 4 x 8 TB disk (RAID 10, ~16 TB net): belgeler
 - UPS ve ayrı 16 TB+ yedek cihazı
