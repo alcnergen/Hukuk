@@ -3,5 +3,5 @@
 <h1>Yedek kodlar</h1>
 <p>Her kod bir kez kullanılır. Yazdırıp kilitli yerde saklayın.</p>
 <ul>{% for t in device.token_set.all %}<li><code>{{ t.token }}</code></li>{% empty %}<li>Henüz kodunuz yok.</li>{% endfor %}</ul>
-<form method="post">{% csrf_token %}{{ form.as_p }}<button class="dugme ana">Yeni kod üret</button> <a class="dugme" href="{% url 'arama' %}">Arşive geç</a></form>
+<form method="post">{% csrf_token %}{{ form.as_p }}<button class="dugme ana">Yeni kod üret</button> <a class="dugme" href="{% url 'genel' %}">Arşive geç</a></form>
 {% endblock %}

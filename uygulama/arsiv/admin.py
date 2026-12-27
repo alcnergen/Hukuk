@@ -68,6 +68,8 @@ class Temel(admin.ModelAdmin):
 
 @admin.register(Musteri, site=site)
 class MusteriPanel(Temel):
+    list_display = ["ad", "il"]
+    list_filter = ["il"]
     search_fields = ["ad"]
 
     def get_queryset(self, request):

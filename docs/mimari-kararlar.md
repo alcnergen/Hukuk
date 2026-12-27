@@ -118,3 +118,10 @@ OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 
 - Sistem bir hukuk bürosu için değil, bir şirketin hukuk birimi için kurulur. Dosyalar **müşteri** altında toplanır; KVKK açısından veri sorumlusu şirket tüzel kişiliğidir.
 - Ürünün adı **Dijital Müşteri Arşivi**. Ekranda, kodda ve belgelerde "müvekkil" değil "müşteri" denir. `ORTAK` rol kodu ekranda "Hukuk müdürü" görünür.
+
+## Açılış ekranı
+
+- Girişten sonra Türkiye haritası açılır (`/`); arama `/ara/` adresindedir. Harita, müşteri kaydındaki **il** alanından beslenir; bölge ilden türetilir.
+- Sayılar yalnızca kullanıcının görebildiği müşterilerden hesaplanır. Gizli dosya engeli sayıları da etkiler; sistem yöneticisi ve denetçi sayı görmez.
+- Harita çizimi depodadır (`arsiv/veri/`, MIT); dış harita servisine istek gitmez.
+- Ölçüm: 754 bin belge, 151 bin dosya, 21 bin müşteride sayılar 0,23–0,52 sn. Toplu taramadan sonra yeniden ölçülmeli.

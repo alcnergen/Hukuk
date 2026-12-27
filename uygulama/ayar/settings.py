@@ -108,7 +108,7 @@ AUTH_PASSWORD_VALIDATORS = [
     {"NAME": "django.contrib.auth.password_validation.CommonPasswordValidator"},
 ]
 LOGIN_URL = "two_factor:login"
-LOGIN_REDIRECT_URL = "arama"
+LOGIN_REDIRECT_URL = "genel"
 LOGOUT_REDIRECT_URL = "two_factor:login"
 OTP_TOTP_ISSUER = "Müşteri Arşivi"
 

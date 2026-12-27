@@ -1,5 +1,6 @@
 from django import forms
 
+from .iller import BOLGELER, IL_SECENEK
 from .models import Belge, BelgeTuru, Dosya, Musteri
 
 
@@ -83,6 +84,9 @@ class AramaForm(forms.Form):
     tur = forms.ModelChoiceField(BelgeTuru.objects, required=False, label="Belge türü", empty_label="Hepsi")
     musteri = forms.ModelChoiceField(Musteri.objects.none(), required=False, label="Müşteri",
                                       empty_label="Hepsi")
+    bolge = forms.ChoiceField(required=False, label="Bölge", choices=[("", "Hepsi"), *BOLGELER.items()])
+    il = forms.TypedChoiceField(required=False, label="İl", coerce=int, empty_value=None,
+                                choices=[("", "Hepsi"), *IL_SECENEK])
     dosya_no = DosyaNoAlani(required=False, label="Dosya no")
     esas_no = forms.CharField(required=False, label="Esas no")
     ilk = forms.DateField(required=False, label="Başlangıç", widget=TarihKutusu())

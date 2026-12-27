@@ -16,7 +16,8 @@ iki_faktor = ([
 ], "two_factor")
 
 urlpatterns = [
-    path("", v.arama, name="arama"),
+    path("", v.genel, name="genel"),
+    path("ara/", v.arama, name="arama"),
     path("yukle/", v.yukle, name="yukle"),
     path("yuklemeler/", v.yuklemeler, name="yuklemeler"),
     path("kontrol/", v.kontrol, name="kontrol"),

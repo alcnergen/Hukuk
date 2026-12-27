@@ -1,0 +1,54 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Genel bakış{% endblock %}
+{% block icerik %}
+{% if not o %}
+<div class="dar kutu"><h1>Genel bakış</h1><p>Rolünüz müşteri ve belge bilgisi görmez.
+  {% if user.rol == "DENETCI" %}<a href="{% url 'denetim' %}">Denetim izine geçin</a>.{% else %}<a href="/yonetim/">Yönetim ekranına geçin</a>.{% endif %}</p></div>
+{% else %}
+<form method="get" action="{% url 'arama' %}" class="arama">
+  <input type="search" name="q" aria-label="Arşivde ara" placeholder="Arşivde ara: 2022 fatura müşteri adı  ·  2022/145  ·  &quot;kira sözleşmesi&quot;" autofocus>
+  <button class="dugme ana">Ara</button>
+</form>
+<div class="genel">
+  <dl class="sayilar">
+    <div class="cam"><dt>Müşteri</dt><dd>{{ o.toplam }}</dd></div>
+    <div class="cam"><dt>Müşterisi olan il</dt><dd>{{ o.il_sayisi }}<small> / 81</small></dd></div>
+    <div class="cam"><dt>Dosya</dt><dd>{{ o.dosya }}</dd></div>
+    <div class="cam"><dt>Belge</dt><dd>{{ o.belge }}</dd></div>
+    <div class="cam"><dt>{% if user.yukleyebilir %}<a href="{% url 'kontrol' %}">Kontrol bekleyen</a>{% else %}Kontrol bekleyen{% endif %}</dt><dd>{{ o.bekleyen }}</dd></div>
+  </dl>
+
+  <section class="cam harita" id="harita" data-mod="il">
+    <header>
+      <h1>Türkiye genelinde müşteriler</h1>
+      <div class="secim" role="group" aria-label="Harita görünümü">
+        <button type="button" data-mod="il" aria-pressed="true">İller</button><button type="button" data-mod="bolge" aria-pressed="false">Bölgeler</button>
+      </div>
+    </header>
+    <svg viewBox="16 138 1018 455" role="group" aria-label="İllere göre müşteri sayısı haritası. Sayılar aşağıdaki tabloda da var.">
+      {% for i in o.iller %}{% if i.adet %}<a href="{% url 'arama' %}?il={{ i.plaka }}" aria-label="{{ i.ad }}: {{ i.sayi }} müşteri">{% endif %}<path class="il s{{ i.s }} b{{ i.b }}" data-bolge="{{ i.bolge }}" data-ad="{{ i.ad }}" data-bolge-ad="{{ i.bolge_ad }}" data-sayi="{{ i.sayi }}" data-bolge-sayi="{{ i.bolge_sayi }}" d="{{ i.yol }}"/>{% if i.adet %}</a>{% endif %}
+      {% endfor %}
+      <g class="etiket il-etiket" aria-hidden="true">{% for i in o.iller %}{% if i.etiket %}<text x="{{ i.x }}" y="{{ i.y }}">{{ i.ad }}<tspan x="{{ i.x }}" dy="1.1em">{{ i.sayi }}</tspan></text>{% endif %}{% endfor %}</g>
+      <g class="etiket bolge-etiket" aria-hidden="true">{% for b in o.bolge_etiket %}<text x="{{ b.x }}" y="{{ b.y }}">{{ b.ad }}<tspan x="{{ b.x }}" dy="1.1em">{{ b.sayi }}</tspan></text>{% endfor %}</g>
+    </svg>
+    <footer>
+      <ul class="lejant il-etiket" aria-label="Renk açıklaması: ildeki müşteri sayısı"><li><i class="s0"></i>Yok</li>{% for l in o.il_lejant %}<li><i class="s{{ l.seviye }}"></i>{{ l.ad }}</li>{% endfor %}</ul>
+      <ul class="lejant bolge-etiket" aria-label="Renk açıklaması: bölgedeki müşteri sayısı"><li><i class="s0"></i>Yok</li>{% for l in o.bolge_lejant %}<li><i class="s{{ l.seviye }}"></i>{{ l.ad }}</li>{% endfor %}</ul>
+      {% if o.ilsiz %}<p class="bilgi">{{ o.ilsiz }} müşterinin ili girilmemiş; haritada görünmez.</p>{% endif %}
+    </footer>
+    <div class="ipucu" id="ipucu" hidden></div>
+  </section>
+
+  <div class="yan">
+    <section class="cam"><h2>Bölgelere göre müşteri</h2>
+      <ol class="cubuklar">{% for c in o.bolgeler %}<li><a href="{% url 'arama' %}?bolge={{ c.anahtar }}" data-bolge-vurgu="{{ c.anahtar }}"><span>{{ c.ad }}</span><b>{{ c.sayi }}</b><svg aria-hidden="true"><rect class="oluk" width="100%" height="100%" rx="4"/><rect width="{{ c.yuzde }}%" height="100%" rx="4"/></svg></a></li>{% endfor %}</ol></section>
+    <section class="cam"><h2>En çok müşterisi olan iller</h2>
+      <ol class="cubuklar">{% for c in o.ilk_iller %}<li><a href="{% url 'arama' %}?il={{ c.anahtar }}"><span>{{ c.ad }}</span><b>{{ c.sayi }}</b><svg aria-hidden="true"><rect class="oluk" width="100%" height="100%" rx="4"/><rect width="{{ c.yuzde }}%" height="100%" rx="4"/></svg></a></li>{% empty %}<li class="bos">Henüz ili girilmiş müşteri yok.</li>{% endfor %}</ol></section>
+  </div>
+
+  <details class="cam tablo"><summary>Tablo olarak göster</summary>
+    <div class="kaydir"><table><thead><tr><th scope="col">İl</th><th scope="col">Bölge</th><th scope="col" class="sayi">Müşteri</th></tr></thead>
+    <tbody>{% for t in o.tablo %}<tr><td>{{ t.ad }}</td><td>{{ t.bolge }}</td><td class="sayi">{{ t.sayi }}</td></tr>{% endfor %}</tbody></table></div></details>
+</div>
+{% endif %}
+{% endblock %}

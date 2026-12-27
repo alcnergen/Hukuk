@@ -5,6 +5,7 @@ from django.contrib.postgres.search import SearchQuery, SearchVector
 from django.db.models import Case, F, IntegerField, Q, Value, When
 from django.utils.html import format_html
 
+from .iller import bolge_plakalari
 from .metin import indeks_metinleri, sadelestir, sorgu_terimleri
 from .models import Belge, BelgeTuru, Sayfa
 
@@ -49,7 +50,8 @@ def filtre_cikar(q):
     return bulunan, " ".join(kalan)
 
 
-def ara(kullanici, q="", yil=None, tur=None, musteri=None, dosya_no="", esas_no="", ilk=None, son=None):
+def ara(kullanici, q="", yil=None, tur=None, musteri=None, bolge="", il=None, dosya_no="", esas_no="",
+        ilk=None, son=None):
     belgeler = Belge.objects.gorunur(kullanici).select_related("dosya__musteri", "tur")
     if yil:
         belgeler = belgeler.filter(tarih__year=yil)
@@ -57,6 +59,10 @@ def ara(kullanici, q="", yil=None, tur=None, musteri=None, dosya_no="", esas_no=
         belgeler = belgeler.filter(tur=tur)
     if musteri:
         belgeler = belgeler.filter(dosya__musteri=musteri)
+    if bolge:
+        belgeler = belgeler.filter(dosya__musteri__il__in=bolge_plakalari(bolge))
+    if il:
+        belgeler = belgeler.filter(dosya__musteri__il=il)
     if dosya_no:
         belgeler = belgeler.filter(dosya__no__iexact=dosya_no.strip())
     if esas_no:

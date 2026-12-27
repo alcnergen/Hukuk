@@ -9,9 +9,10 @@
 </head>
 <body>
 <header class="ust">
-  <a class="marka" href="{% url 'arama' %}">Müşteri Arşivi</a>
+  <a class="marka" href="{% url 'genel' %}">Müşteri Arşivi</a>
   {% if user.is_verified %}
   <nav>
+    <a href="{% url 'genel' %}">Genel bakış</a>
     <a href="{% url 'arama' %}">Ara</a>
     {% if user.yukleyebilir %}
     <a href="{% url 'yuklemeler' %}">Yüklemelerim</a>

@@ -20,8 +20,16 @@ from . import denetim as iz
 from . import kapak as kapaklar
 from .forms import AramaForm, BelgeForm, KapakForm, YuklemeForm
 from .models import Belge, Denetim, Dosya, IsciNabzi, Kapak, Rol, Yukleme
+from .ozet import ozet as ozetle
 
 IMZALAR = {b"%PDF-": ".pdf", b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"II*\0": ".tif", b"MM\0*": ".tif"}
+
+
+@require_GET
+def genel(istek):
+    """Açılış ekranı: yetkili olunan müşterilerin il ve bölge dağılımı."""
+    gorur = istek.user.rol not in (Rol.SISTEM, Rol.DENETCI)
+    return render(istek, "arsiv/genel.html", {"o": ozetle(istek.user) if gorur else None})
 
 
 @require_GET

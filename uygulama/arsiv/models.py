@@ -6,6 +6,8 @@ from django.contrib.postgres.search import SearchVectorField
 from django.db import models
 from django.db.models import Q
 
+from .iller import IL_SECENEK
+
 
 class Rol(models.TextChoices):
     ORTAK = "ORTAK", "Hukuk müdürü"
@@ -45,8 +47,24 @@ class Kullanici(AbstractUser):
         return self.rol != Rol.PERSONEL or self.indirebilir
 
 
+class MusteriSorgu(models.QuerySet):
+    def gorunur(self, k):
+        """Sayılar da sızıntıdır: yalnızca görülebilen dosyası olan müşteriler."""
+        if k.is_active and k.rol == Rol.MUHASEBE:
+            return self.filter(pk__in=Dosya.objects.filter(pk__in=Belge.objects.gorunur(k).values("dosya"))
+                               .values("musteri"))
+        gorulen = Q(pk__in=Dosya.objects.gorunur(k).values("musteri"))
+        if k.is_active and k.rol == Rol.ORTAK:  # henüz dosyası açılmamış müşteriler de
+            engel = Yetki.objects.filter(kullanici=k, tur=Yetki.ENGEL, musteri__isnull=False)
+            gorulen |= ~Q(pk__in=Dosya.objects.values("musteri")) & ~Q(pk__in=engel.values("musteri"))
+        return self.filter(gorulen)
+
+
 class Musteri(models.Model):
     ad = models.CharField(max_length=200, unique=True)
+    il = models.PositiveSmallIntegerField(null=True, blank=True, choices=IL_SECENEK, db_index=True,
+                                          help_text="Haritada ve il filtresinde kullanılır")
+    objects = MusteriSorgu.as_manager()
 
     class Meta:
         ordering = ["ad"]

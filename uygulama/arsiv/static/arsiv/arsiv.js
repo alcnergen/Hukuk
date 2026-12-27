@@ -57,3 +57,49 @@ if (birak) {
 
 // Dar ekranda sonuçlar filtrelerin altında kaybolmasın.
 if (innerWidth <= 1100) document.querySelector(".uclu details")?.removeAttribute("open");
+
+// Harita: il/bölge görünümü, ipucu ve bölge vurgusu. Betik çalışmasa da il bağlantıları ve tablo kullanılabilir.
+const harita = document.getElementById("harita");
+if (harita) {
+  const ipucu = document.getElementById("ipucu");
+  const yollar = [...harita.querySelectorAll(".il")];
+  const vurgula = (bolge) => yollar.forEach((y) => y.classList.toggle("vurgu", y.dataset.bolge === bolge));
+  harita.querySelectorAll("button[data-mod]").forEach((d) => d.addEventListener("click", () => {
+    harita.dataset.mod = d.dataset.mod;
+    harita.querySelectorAll("button[data-mod]").forEach((x) => x.setAttribute("aria-pressed", x === d));
+  }));
+  const goster = (yol, x, y) => {
+    const { ad, bolgeAd, sayi, bolgeSayi, bolge } = yol.dataset;
+    const bolgeModu = harita.dataset.mod === "bolge";
+    const baslik = Object.assign(document.createElement("b"), { textContent: bolgeModu ? bolgeAd : ad });
+    const deger = Object.assign(document.createElement("strong"), { textContent: `${bolgeModu ? bolgeSayi : sayi} müşteri` });
+    const alt = Object.assign(document.createElement("small"),
+      { textContent: bolgeModu ? `${ad}: ${sayi}` : `${bolgeAd} toplamı: ${bolgeSayi}` });
+    ipucu.replaceChildren(baslik, deger, alt);
+    ipucu.hidden = false;
+    const k = harita.getBoundingClientRect();
+    ipucu.style.left = `${Math.max(4, Math.min(x - k.left + 14, k.width - ipucu.offsetWidth - 8))}px`;
+    ipucu.style.top = `${Math.max(4, y - k.top - ipucu.offsetHeight - 12)}px`;
+    if (bolgeModu) vurgula(bolge);
+  };
+  const gizle = () => { ipucu.hidden = true; vurgula(null); };
+  harita.querySelector("svg").addEventListener("pointermove", (o) => {
+    if (o.target.matches(".il")) goster(o.target, o.clientX, o.clientY); else gizle();
+  });
+  harita.querySelector("svg").addEventListener("pointerleave", gizle);
+  yollar.forEach((y) => y.closest("a")?.addEventListener("focus", () => {
+    const k = y.getBoundingClientRect();
+    if (y.closest("a").matches(":focus-visible")) goster(y, k.left + k.width / 2, k.top);
+  }));
+  harita.addEventListener("focusout", gizle);
+  // Bölge görünümünde tıklama bölgenin tamamını açar.
+  harita.querySelector("svg").addEventListener("click", (o) => {
+    if (harita.dataset.mod !== "bolge" || !o.target.matches(".il") || o.ctrlKey || o.metaKey) return;
+    o.preventDefault();
+    location.href = document.querySelector(`[data-bolge-vurgu="${o.target.dataset.bolge}"]`).href;
+  });
+  document.querySelectorAll("[data-bolge-vurgu]").forEach((c) => {
+    ["pointerenter", "focus"].forEach((ad) => c.addEventListener(ad, () => vurgula(c.dataset.bolgeVurgu)));
+    ["pointerleave", "blur"].forEach((ad) => c.addEventListener(ad, () => vurgula(null)));
+  });
+}

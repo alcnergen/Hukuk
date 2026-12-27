@@ -20,9 +20,10 @@ class Command(BaseCommand):
         if Kullanici.objects.exists():
             raise CommandError("Veritabanı boş değil.")
         k = {r: Kullanici.objects.create_user(r.lower(), password=SIFRE, rol=r) for r in Rol.values}
-        m = Musteri.objects.create(ad="Örnek Moda Perakende Ltd. Şti.")
+        m = Musteri.objects.create(ad="Örnek Moda Perakende Ltd. Şti.", il=34)
+        Musteri.objects.bulk_create(Musteri(ad=ad, il=il) for ad, il in ornek.musteri_dagit(400))
         d = Dosya.objects.create(no="2022-017", musteri=m, konu="Alacak davası", esas_no="2022/145",
-                                 mahkeme="İstanbul 3. Asliye Ticaret Mahkemesi", sorumlu=k["AVUKAT"])
+                                 mahkeme="İstanbul Örnek Sulh Hukuk Mahkemesi", sorumlu=k["AVUKAT"])
         kapak = Kapak.objects.create(dosya=d, olusturan=k["AVUKAT"])
         icerik = ornek.tara(kapak_pdf(kapak), ornek.yazi_pdf(ornek.FATURA), ayrac_pdf(),
                             ornek.yazi_pdf(ornek.IHTARNAME), ayrac_pdf(), ornek.yazi_pdf(ornek.KARAR))

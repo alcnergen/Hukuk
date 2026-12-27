@@ -50,17 +50,17 @@ class AramaTest(Temel):
     def test_filtre_cikarma_ve_sayfa(self):
         self.assertEqual(arama.filtre_cikar('2022 şahin FATURA "2021 kira"'),
                          ({"yil": 2022, "tur": self.fatura}, 'şahin "2021 kira"'))
-        y = self.giris(self.ortak).get("/", {"q": "2022 Şahin fatura"})
+        y = self.giris(self.ortak).get("/ara/", {"q": "2022 Şahin fatura"})
         self.assertContains(y, "1 sonuç")
         self.assertContains(y, "Filtre olarak anlaşıldı")
-        self.assertEqual(self.giris(self.ortak).get("/", {"yil": "abc", "q": "kira"}).status_code, 200)
+        self.assertEqual(self.giris(self.ortak).get("/ara/", {"yil": "abc", "q": "kira"}).status_code, 200)
 
     def test_alinti(self):
         self.belge(self.d1, "<script>zararlı</script> metin", baslik="X")
         no, html = arama.alinti(self.f, "ışık")
         self.assertEqual(no, 2)
         self.assertIn("<mark>IŞIK</mark>", html)
-        y = self.giris(self.ortak).get("/", {"q": "zararlı"})
+        y = self.giris(self.ortak).get("/ara/", {"q": "zararlı"})
         self.assertNotContains(y, "<script>zararlı")
 
     def test_musteri_adi_degisince_arama_guncellenir(self):

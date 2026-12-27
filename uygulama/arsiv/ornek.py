@@ -50,3 +50,17 @@ KARAR = """MAHKEME KARARI
 ESAS NO: 2022/145
 Karar tarihi: 21.06.2023
 Davanın kısmen kabulüne karar verilmiştir."""
+
+
+# Gerçek dağılım değildir; haritanın dolu görünmesi için kabaca seçilmiş ağırlıklar.
+IL_AGIRLIK = {34: 90, 6: 42, 35: 36, 16: 22, 7: 20, 41: 14, 1: 13, 27: 12, 42: 11, 33: 9, 20: 8, 48: 8, 55: 7, 61: 7,
+              38: 7, 26: 6, 59: 6, 54: 6, 10: 5, 9: 5, 45: 5, 21: 5, 31: 4, 44: 4, 23: 3, 25: 3, 65: 3, 63: 3, 17: 3,
+              67: 3, 52: 3, 28: 2, 53: 2, 58: 2, 66: 2, 3: 2, 43: 2, 39: 2, 22: 2, 14: 2, 81: 2, 46: 2, 80: 1, 47: 1,
+              72: 1, 5: 1, 60: 1, 19: 1, 24: 1, 36: 1, 32: 1, 15: 1, 51: 1, 50: 1, 40: 1, 77: 1, 11: 1, 78: 1}
+
+
+def musteri_dagit(adet, tohum=7):
+    """[(ad, plaka)]: aynı tohum aynı dağılımı verir."""
+    import random
+    secilen = random.Random(tohum).choices(list(IL_AGIRLIK), IL_AGIRLIK.values(), k=adet)
+    return [(f"Örnek Müşteri {i:04d}", il) for i, il in enumerate(secilen, 1)]

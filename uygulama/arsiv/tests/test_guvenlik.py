@@ -51,7 +51,7 @@ class YetkiTest(Temel):
         self.assertEqual(self.gorur(self.ortak), set())
 
     def test_arama_yetkisiz_belgeyi_sezdirmez(self):
-        y = self.giris(self.can).get("/", {"q": "gizlikelime"})
+        y = self.giris(self.can).get("/ara/", {"q": "gizlikelime"})
         self.assertContains(y, "1 sonuç")
         self.assertNotContains(y, "Şahin")  # filtre listesinde de yok
 
@@ -85,7 +85,7 @@ class YetkiTest(Temel):
 
 class GirisTest(Temel):
     def test_tum_sayfalar_giris_ve_2fa_ister(self):
-        yollar = ["/", "/yukle/", "/yuklemeler/", "/kontrol/", "/kapak/", "/kapak/ayrac/", "/dosya-ara/",
+        yollar = ["/", "/ara/", "/yukle/", "/yuklemeler/", "/kontrol/", "/kapak/", "/kapak/ayrac/", "/dosya-ara/",
                   "/denetim/", "/yonetim/", "/yonetim/login/", "/yonetim/arsiv/dosya/", "/2fa/yedek-kodlar/"]
         yarim = self.giris(self.ortak, dogrulanmis=False)
         for yol in yollar:
@@ -134,7 +134,7 @@ class DenetimTest(Temel):
     def test_islemler_kaydedilir(self):
         b = self.belge(self.d1, "metin", tur=self.fatura)
         c = self.giris(self.ayse)
-        c.get("/", {"q": "metin"}, headers={"x-forwarded-for": "6.6.6.6, 10.0.0.7"})
+        c.get("/ara/", {"q": "metin"}, headers={"x-forwarded-for": "6.6.6.6, 10.0.0.7"})
         self.assertEqual(Denetim.objects.get(eylem="ARAMA").ip, "10.0.0.7")
         self.assertEqual(c.get(reverse("belge_pdf", args=[b.pk])).headers["X-Frame-Options"], "SAMEORIGIN")
         c.get(reverse("belge_indir", args=[b.pk]))
