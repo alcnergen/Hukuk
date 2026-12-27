@@ -2,7 +2,7 @@ from django import forms
 from django.utils import timezone
 
 from .iller import BOLGELER, IL_SECENEK
-from .models import Belge, BelgeTuru, Dosya, Musteri
+from .models import AkisSablonu, Belge, BelgeTuru, Dosya, Musteri
 
 
 class TarihKutusu(forms.DateInput):
@@ -65,6 +65,17 @@ class TutanakForm(forms.Form):
         if t > timezone.localdate():
             raise forms.ValidationError("Tutanak tarihi gelecekte olamaz.")
         return t
+
+
+class AkisForm(forms.Form):
+    sablon = forms.ModelChoiceField(AkisSablonu.objects.filter(adimlar__isnull=False).distinct(), label="Akış")
+    akis_dosya = forms.ModelChoiceField(Dosya.objects.none(), required=False, label="İlgili dosya",
+                                        empty_label="Müşteri geneli")
+
+    def __init__(self, *a, dosyalar, **k):
+        super().__init__(*a, **k)
+        self.fields["akis_dosya"].queryset = dosyalar.filter(genel=False)
+        self.fields["akis_dosya"].label_from_instance = lambda d: f"{d.no} {d.konu}".strip()
 
 
 class KapakForm(DosyaliForm, forms.Form):

@@ -3,6 +3,25 @@
 {% block icerik %}
 <div class="baslik"><h1>{{ m.ad }}{% if m.il %} <span class="rozet">{{ m.get_il_display }}</span>{% endif %}</h1>
   <a class="dugme" href="{% url 'arama' %}?musteri={{ m.pk }}">Tüm belgeleri ({{ belge_sayisi }})</a></div>
+{% if akislar or akis_form %}<section class="cam musteri akislar">
+  <div class="baslik"><h2>İş akışları</h2>
+  {% if akis_form %}<form method="post" action="{% url 'akis_baslat' m.pk %}" class="satir">{% csrf_token %}
+    <label>{{ akis_form.sablon.label }} {{ akis_form.sablon }}</label><label>{{ akis_form.akis_dosya.label }} {{ akis_form.akis_dosya }}</label>
+    <button class="dugme">Akış başlat</button></form>{% endif %}</div>
+  {% for a in akislar %}<article>
+    <h3>{{ a.ad }} <span class="bilgi">· {% if a.dosya.genel %}Müşteri geneli{% else %}{{ a.dosya.no }}{% endif %} · {{ a.zaman|date:"d.m.Y" }}</span></h3>
+    <ol class="akis">{% for d in a.liste %}<li class="{{ d.durum }}"{% if d.durum == "sirada" %} aria-current="step"{% endif %}>
+      <i aria-hidden="true">{% if d.bitti %}✓{% else %}{{ d.sira }}{% endif %}</i><b>{{ d.ad }}</b>
+      <small>{% if d.bitti %}Tamamlandı · {{ d.bitti|date:"d.m.Y" }} · {{ d.bitiren.get_full_name|default:d.bitiren }}{% elif d.durum == "sirada" %}Sırada{% else %}Bekliyor{% endif %}</small>
+      {% for b in d.belgeler %}<a href="{% url 'belge' b.pk %}">{{ b.baslik }}</a>{% endfor %}
+      {% if d.fazla %}<a href="{% url 'arama' %}?dosya_no={{ a.dosya.no|urlencode }}&amp;tur={{ d.tur_id }}">+{{ d.fazla }} belge</a>{% endif %}
+      {% if d.tur and not d.belgeler %}<small>{{ d.tur }} henüz yok</small>{% endif %}</li>{% endfor %}</ol>
+    {% if akis_form %}<form method="post" action="{% url 'akis_islem' a.pk %}">{% csrf_token %}
+      {% if a.siradaki %}<input type="hidden" name="sira" value="{{ a.siradaki.sira }}"><button class="dugme ana" name="islem" value="tamamla">“{{ a.siradaki.ad }}” tamamlandı</button>{% else %}<span class="d-HAZIR">Akış tamamlandı</span>{% endif %}
+      {% if not a.son %}<button class="dugme" name="islem" value="kaldir">Akışı kaldır</button>{% endif %}</form>
+      {% if a.son %}<form method="post" action="{% url 'akis_islem' a.pk %}">{% csrf_token %}<input type="hidden" name="sira" value="{{ a.son.sira }}"><button class="dugme" name="islem" value="geri">Son adımı geri al</button></form>{% endif %}{% endif %}
+  </article>{% empty %}<p class="bilgi">Bu müşteri için başlatılmış akış yok.</p>{% endfor %}
+</section>{% endif %}
 <div class="{% if form %}ikili{% endif %} musteri">
   {% if form %}<section class="cam">
     <h2>Tutanak ekle</h2>

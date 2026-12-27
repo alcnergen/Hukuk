@@ -177,6 +177,57 @@ class BelgeTuru(models.Model):
         return self.ad
 
 
+class AkisSablonu(models.Model):
+    ad = models.CharField(max_length=100, unique=True)
+
+    class Meta:
+        ordering = ["ad"]
+        verbose_name, verbose_name_plural = "iş akışı şablonu", "iş akışı şablonları"
+
+    def __str__(self):
+        return self.ad
+
+
+class Adim(models.Model):
+    sira = models.PositiveSmallIntegerField("sıra")
+    ad = models.CharField("adım", max_length=80)
+    tur = models.ForeignKey(BelgeTuru, models.PROTECT, null=True, blank=True, verbose_name="belge türü",
+                            help_text="Seçilirse dosyadaki bu türden belgeler adımda gösterilir")
+
+    class Meta:
+        abstract = True
+
+    def __str__(self):
+        return f"{self.sira}. {self.ad}"
+
+
+class SablonAdimi(Adim):
+    sablon = models.ForeignKey(AkisSablonu, models.CASCADE, related_name="adimlar")
+
+    class Meta:
+        ordering = ["sira"]
+        verbose_name, verbose_name_plural = "adım", "adımlar"
+        constraints = [models.UniqueConstraint(fields=["sablon", "sira"], name="sablon_sira")]
+
+
+class Akis(models.Model):
+    """Şablondan kopyalanır: şablon sonradan değişse de yürüyen akış değişmez. Yetkisi dosyanınkidir."""
+    dosya = models.ForeignKey(Dosya, models.PROTECT, related_name="akislar")
+    ad = models.CharField(max_length=100)
+    baslatan = models.ForeignKey(Kullanici, models.PROTECT)
+    zaman = models.DateTimeField(auto_now_add=True)
+
+
+class AkisAdimi(Adim):
+    akis = models.ForeignKey(Akis, models.CASCADE, related_name="adimlar")
+    bitti = models.DateTimeField(null=True)
+    bitiren = models.ForeignKey(Kullanici, models.PROTECT, null=True)
+
+    class Meta:
+        ordering = ["sira"]
+        constraints = [models.UniqueConstraint(fields=["akis", "sira"], name="akis_sira")]
+
+
 class Kapak(models.Model):
     """Taramadan önce dosyanın önüne konan karekodlu sayfa."""
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)

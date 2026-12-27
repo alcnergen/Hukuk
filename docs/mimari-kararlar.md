@@ -136,4 +136,10 @@ OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 ## Müşteri sayfası ve tutanaklar
 
 - Tutanaklar "tutanak" işaretli belge türleridir (denetim, teslim, toplantı, diğer); yenisi yönetim ekranından eklenir.
-- Her belge bir dosyaya bağlı kalır. Davaya bağlı olmayan tutanaklar müşterinin `GENEL-…` dosyasına girer; böylece yetki, engel ve denetim izi kuralları aynen uygulanır. Genel dosyayı müşterinin her dosyasını gören değil, yetkisi olan görür.
+- Her belge bir dosyaya bağlı kalır. Davaya bağlı olmayan tutanaklar müşterinin `GENEL-…` dosyasına girer; böylece yetki, engel ve denetim izi kuralları aynen uygulanır. Genel dosyayı yalnızca o dosyaya veya müşterinin tamamına yetkisi olan görür.
+
+## İş akışları
+
+- Akış bir şablondan başlatılır ve müşterinin bir dosyasına (veya genel dosyasına) bağlanır; yetkisi o dosyanınkidir. Muhasebe akışları görmez.
+- Şablonları hukuk müdürü yönetim ekranında düzenler. Başlatılan akış şablonun kopyasıdır, sonraki şablon değişikliğinden etkilenmez.
+- Adımlar sırayla ve elle tamamlanır; dallanma ve süre takibi yoktur. Adıma belge türü bağlıysa dosyadaki o türden belgeler adımın altında görünür, ama belge gelince adım kendiliğinden tamamlanmaz.

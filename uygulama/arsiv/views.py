@@ -13,16 +13,16 @@ from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
 from django.views.decorators.cache import never_cache
 from django.views.decorators.clickjacking import xframe_options_sameorigin
-from django.views.decorators.http import require_GET
+from django.views.decorators.http import require_GET, require_POST
 
-from . import aktar
+from . import akis, aktar
 from . import arama as motor
 from . import denetim as iz
 from . import kapak as kapaklar
-from .forms import AramaForm, BelgeForm, KapakForm, TutanakForm, YuklemeForm
+from .forms import AkisForm, AramaForm, BelgeForm, KapakForm, TutanakForm, YuklemeForm
 from .iller import IL_SECENEK
 from .metin import kucult
-from .models import (Belge, BelgeTuru, Denetim, Dosya, IsciNabzi, Kapak, Musteri, MusteriAktarim, Rol,
+from .models import (Akis, Belge, BelgeTuru, Denetim, Dosya, IsciNabzi, Kapak, Musteri, MusteriAktarim, Rol,
                      Yukleme)
 from .ozet import ozet as ozetle
 
@@ -148,8 +148,9 @@ def musteri(istek, kimlik):
     belgeler = Belge.objects.gorunur(istek.user).filter(dosya__musteri=m)
     dosyalar = Dosya.objects.filter(pk__in=belgeler.values("dosya")) if istek.user.rol == Rol.MUHASEBE \
         else Dosya.objects.gorunur(istek.user).filter(musteri=m)
-    form = None
+    form = akis_form = None
     if istek.user.yukleyebilir:
+        akis_form = AkisForm(dosyalar=dosyalar)
         denetim_turu = BelgeTuru.objects.filter(ad="Denetim tutanağı", tutanak=True).first()
         form = TutanakForm(istek.POST if istek.method == "POST" else None, dosyalar=dosyalar,
                            initial={"tur": denetim_turu})
@@ -167,10 +168,53 @@ def musteri(istek, kimlik):
         iz.yaz(istek, "MUSTERI_GORUNTULEME", m.pk)
     tutanaklar = belgeler.filter(tur__tutanak=True).select_related("dosya__musteri", "tur").order_by("-tarih", "-zaman")
     return render(istek, "arsiv/musteri.html", {
-        "m": m, "form": form, "dosyalar": dosyalar.order_by("genel", "no")[:100], "belge_sayisi": belgeler.count(),
+        "m": m, "form": form, "akis_form": akis_form,
+        "akislar": [] if istek.user.rol == Rol.MUHASEBE else akis.diyagramlar(dosyalar, istek.user),
+        "dosyalar": dosyalar.order_by("genel", "no")[:100], "belge_sayisi": belgeler.count(),
         "sayfa": Paginator(tutanaklar, 20).get_page(istek.GET.get("sayfa")), "parametre": "",
         "bekleyen": Yukleme.objects.filter(yukleyen=istek.user, dosya__in=dosyalar, tur__tutanak=True)
         .exclude(durum=Yukleme.HAZIR).count(), "sinir_mb": settings.YUKLEME_SINIRI // 1024 ** 2})
+
+
+@require_POST
+def akis_baslat(istek, kimlik):
+    _yukleyebilir(istek)
+    m = get_object_or_404(Musteri.objects.gorunur(istek.user), pk=kimlik)
+    form = AkisForm(istek.POST, dosyalar=Dosya.objects.gorunur(istek.user).filter(musteri=m))
+    if not form.is_valid():
+        messages.error(istek, "Akış başlatılamadı: listeden bir akış ve dosya seçin.")
+        return redirect("musteri", m.pk)
+    dosya = form.cleaned_data["akis_dosya"] or m.genel_dosya(istek.user)
+    if dosya is None:
+        messages.error(istek, "Müşteri genel dosyasına yetkiniz yok. Akışı bir dosya seçerek başlatın.")
+        return redirect("musteri", m.pk)
+    with transaction.atomic():
+        a = akis.baslat(form.cleaned_data["sablon"], dosya, istek.user)
+        iz.yaz(istek, "AKIS_BASLATMA", a.pk, ad=a.ad, dosya=dosya.no)
+    return redirect("musteri", m.pk)
+
+
+@require_POST
+def akis_islem(istek, kimlik):
+    _yukleyebilir(istek)
+    a = get_object_or_404(Akis.objects.filter(dosya__in=Dosya.objects.gorunur(istek.user)).select_related("dosya"),
+                          pk=kimlik)
+    islem, sira = istek.POST.get("islem"), istek.POST.get("sira", "")
+    with transaction.atomic():
+        if islem == "kaldir":
+            Akis.objects.select_for_update().get(pk=a.pk)
+            if a.adimlar.filter(bitti__isnull=False).exists():
+                messages.error(istek, "Adımı tamamlanmış akış kaldırılamaz.")
+            else:
+                iz.yaz(istek, "AKIS_KALDIRMA", a.pk, ad=a.ad, dosya=a.dosya.no)
+                a.delete()
+        elif islem in ("tamamla", "geri") and sira.isdecimal():
+            adim = akis.ilerlet(a, int(sira), istek.user, geri=islem == "geri")
+            if adim is None:
+                messages.warning(istek, "Akış bu sırada değişmiş. Güncel durumu aşağıda görüyorsunuz.")
+            else:
+                iz.yaz(istek, "AKIS_ILERLEME", a.pk, islem=islem, adim=str(adim), dosya=a.dosya.no)
+    return redirect("musteri", a.dosya.musteri_id)
 
 
 @require_GET

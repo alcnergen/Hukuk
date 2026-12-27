@@ -11,7 +11,7 @@ from django_otp.plugins.otp_static.models import StaticDevice
 from django_otp.plugins.otp_totp.models import TOTPDevice
 
 from . import denetim
-from .models import BelgeTuru, Dosya, Kullanici, Musteri, Rol, Yetki
+from .models import AkisSablonu, BelgeTuru, Dosya, Kullanici, Musteri, Rol, SablonAdimi, Yetki
 
 
 class Panel(admin.AdminSite):
@@ -92,6 +92,24 @@ class DosyaPanel(Temel):
 @admin.register(BelgeTuru, site=site)
 class TurPanel(Temel):
     list_display = ["ad", "mali", "tutanak"]
+
+
+class SablonAdimiSatiri(admin.TabularInline):
+    model = SablonAdimi
+    extra = 3
+
+    def has_view_permission(self, request, obj=None):
+        return request.user.rol == Rol.ORTAK
+
+    has_change_permission = has_delete_permission = has_view_permission
+
+    def has_add_permission(self, request, obj=None):
+        return request.user.rol == Rol.ORTAK
+
+
+@admin.register(AkisSablonu, site=site)
+class SablonPanel(Temel):
+    inlines = [SablonAdimiSatiri]
 
 
 @admin.register(Yetki, site=site)
