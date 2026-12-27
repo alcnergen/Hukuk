@@ -1,0 +1,72 @@
+# Örnek ayar. Yolları, adları ve adresleri kendi kurulumunuza göre değiştirin.
+[genel]
+durum_klasoru = "/var/lib/bakim-ajani"
+bildirim_esigi = 2      # aynı durum art arda kaç kez görülünce haber verilsin
+hatirlatma_saat = 12
+# Büro dışında çalışan bir izleyicinin adresi (sinyal kesilince o alarm verir):
+# yasam_sinyali_url = "https://izleme.example.com/ping/KIMLIK"
+
+[onarim]
+acik = false            # ilk haftalarda kapalı tutun, yalnızca izleyin
+ardisik_hata = 3
+gunluk_sinir = 2
+bekleme_dakika = 30
+izinli_servisler = ["arsiv-ocr.service"]
+
+# Bu bölüm yoksa bildirimler yalnızca sistem günlüğüne yazılır.
+# Şifre buraya yazılmaz; BAKIM_SMTP_SIFRE ortam değişkeninden okunur.
+# [eposta]
+# sunucu = "smtp.example.com"
+# port = 587
+# kullanici = "arsiv@example.com"
+# gonderen = "arsiv@example.com"
+# alicilar = ["sorumlu@example.com"]
+
+[[kontrol]]
+ad = "Belge diski"
+tur = "disk"
+yol = "/srv/arsiv"
+uyari = 75
+kritik = 88
+
+[[kontrol]]
+ad = "PostgreSQL"
+tur = "tcp"
+sunucu = "127.0.0.1"
+port = 5432
+
+[[kontrol]]
+ad = "Web uygulaması"
+tur = "http"
+url = "http://127.0.0.1:8000/saglik"
+
+[[kontrol]]
+ad = "OCR servisi"
+tur = "komut"
+komut = ["systemctl", "is-active", "--quiet", "arsiv-ocr.service"]
+servis = "arsiv-ocr.service"
+
+[[kontrol]]
+ad = "TLS sertifikası"
+tur = "tls"
+sunucu = "arsiv.example.com"
+uyari = 21
+kritik = 7
+
+[[kontrol]]
+ad = "Günlük veritabanı yedeği"
+tur = "yedek"
+yol = "/srv/yedek/postgres"
+desen = "**/*.dump"
+en_az_bayt = 1000000
+uyari = 26              # saat
+kritik = 50
+
+# Komut tek bir sayı yazmalı: sağlayıcıya henüz kopyalanmamış dosya sayısı.
+# Bu komut uygulamayla birlikte yazılacak.
+# [[kontrol]]
+# ad = "Sağlayıcıya kopyalanmayı bekleyen"
+# tur = "sayi"
+# komut = ["/usr/local/bin/arsiv-bekleyen-kopya"]
+# uyari = 5000
+# kritik = 50000
