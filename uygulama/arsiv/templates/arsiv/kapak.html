@@ -1,0 +1,14 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Kapak sayfası{% endblock %}
+{% block icerik %}
+<div class="dar">
+<h1>Kapak sayfası</h1>
+<ol>
+  <li>Dosya için kapak yazdırın ve en öne koyun.</li>
+  <li>Aynı dosyadaki belgelerin arasına ayraç koyun. Ayraçlar tekrar kullanılabilir.</li>
+  <li>Hepsini tek seferde tarayıp yükleyin; sistem belgeleri kendisi ayırır.</li>
+</ol>
+<form method="post" target="_blank">{% csrf_token %}{% include "arsiv/_alanlar.html" %}
+<button class="dugme ana">Kapağı oluştur</button> <a class="dugme" href="{% url 'ayrac' %}" target="_blank">Ayraç yazdır</a></form>
+</div>
+{% endblock %}

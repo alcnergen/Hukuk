@@ -1,0 +1,18 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Belge yükle{% endblock %}
+{% block icerik %}
+<div class="dar">
+<h1>Belge yükle</h1>
+<form method="post" enctype="multipart/form-data">{% csrf_token %}
+  <label class="birak" id="birak">
+    <strong>Dosyaları buraya sürükleyin veya seçmek için tıklayın</strong>
+    <span>PDF, JPG, PNG, TIFF · dosya başına en çok {{ sinir_mb }} MB · bir seferde en çok 100 dosya</span>
+    <input type="file" name="dosyalar" multiple required accept=".pdf,.jpg,.jpeg,.png,.tif,.tiff">
+    <span id="secilen" aria-live="polite"></span>
+  </label>
+  <p>Aşağıdakiler seçtiğiniz tüm dosyalara uygulanır.</p>
+  {% include "arsiv/_alanlar.html" %}
+  <button class="dugme ana">Yükle</button>
+</form>
+</div>
+{% endblock %}

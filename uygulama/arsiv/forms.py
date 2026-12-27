@@ -1,0 +1,97 @@
+from django import forms
+
+from .models import Belge, BelgeTuru, Dosya, Muvekkil
+
+
+class TarihKutusu(forms.DateInput):
+    input_type = "date"
+
+    def __init__(self, **k):
+        super().__init__(format="%Y-%m-%d", **k)
+
+
+class DosyaNoAlani(forms.CharField):
+    """Yalnızca kullanıcının görebildiği dosyayı kabul eder."""
+    def __init__(self, **k):
+        k.setdefault("widget", forms.TextInput(attrs={
+            "list": "dosyalar", "autocomplete": "off", "data-dosya-ara": "",
+            "placeholder": "Dosya no veya müvekkil yazın"}))
+        super().__init__(label=k.pop("label", "Dosya"), **k)
+
+
+class DosyaliForm:
+    def __init__(self, *a, kullanici, **k):
+        self.kullanici = kullanici
+        super().__init__(*a, **k)
+
+    def clean_dosya_no(self):
+        no = self.cleaned_data["dosya_no"].strip()
+        if not no:
+            return None
+        d = Dosya.objects.gorunur(self.kullanici).filter(no__iexact=no).first()
+        if d is None:
+            raise forms.ValidationError("Bu numarayla erişebildiğiniz bir dosya yok.")
+        return d
+
+
+class CokluDosya(forms.ClearableFileInput):
+    allow_multiple_selected = True
+
+
+class YuklemeForm(DosyaliForm, forms.Form):
+    dosya_no = DosyaNoAlani(required=False, help_text="Kapak sayfasıyla taradıysanız boş bırakın.")
+    tur = forms.ModelChoiceField(BelgeTuru.objects, required=False, label="Belge türü",
+                                 empty_label="Sistem önersin")
+    tarih = forms.DateField(required=False, label="Belge tarihi", widget=TarihKutusu())
+
+
+class KapakForm(DosyaliForm, forms.Form):
+    dosya_no = DosyaNoAlani()
+    tur = forms.ModelChoiceField(BelgeTuru.objects, required=False, label="Belge türü",
+                                 empty_label="Karışık / belirsiz")
+
+
+class BelgeForm(DosyaliForm, forms.ModelForm):
+    dosya_no = DosyaNoAlani()
+    field_order = ["dosya_no", "tur", "tarih", "baslik"]
+
+    class Meta:
+        model = Belge
+        fields = ["tur", "tarih", "baslik"]
+        widgets = {"tarih": TarihKutusu()}
+
+    def __init__(self, *a, **k):
+        super().__init__(*a, **k)
+        self.fields["tur"].required = True
+        self.initial["dosya_no"] = self.instance.dosya.no
+        self.onerilen = []
+        for alan in ("tur", "tarih"):
+            if not self.initial.get(alan) and self.instance.oneri.get(alan):
+                self.initial[alan] = self.instance.oneri[alan]
+                self.onerilen.append(alan)
+
+    def save(self, commit=True):
+        self.instance.dosya = self.cleaned_data["dosya_no"]
+        self.instance.onayli = True
+        self.instance.save(update_fields=["dosya", "tur", "tarih", "baslik", "onayli"])
+        return self.instance
+
+
+class AramaForm(forms.Form):
+    q = forms.CharField(required=False, max_length=300)
+    yil = forms.IntegerField(required=False, min_value=1900, max_value=2100, label="Yıl")
+    tur = forms.ModelChoiceField(BelgeTuru.objects, required=False, label="Belge türü", empty_label="Hepsi")
+    muvekkil = forms.ModelChoiceField(Muvekkil.objects.none(), required=False, label="Müvekkil",
+                                      empty_label="Hepsi")
+    dosya_no = DosyaNoAlani(required=False, label="Dosya no")
+    esas_no = forms.CharField(required=False, label="Esas no")
+    ilk = forms.DateField(required=False, label="Başlangıç", widget=TarihKutusu())
+    son = forms.DateField(required=False, label="Bitiş", widget=TarihKutusu())
+
+    def __init__(self, *a, kullanici, **k):
+        super().__init__(*a, **k)
+        for alan in self.fields.values():  # filtreler arama kutusunun formu dışında durur
+            alan.widget.attrs["form"] = "arama"
+        # Göremediği müvekkilin adı listede de çıkmaz.
+        belgeler = Belge.objects.gorunur(kullanici)
+        self.fields["muvekkil"].queryset = Muvekkil.objects.filter(dosya__in=belgeler.values("dosya")).distinct()

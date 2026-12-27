@@ -1,0 +1,9 @@
+{{ form.non_field_errors }}
+{% for a in form %}
+<div class="alan">
+  <label for="{{ a.id_for_label }}">{{ a.label }}{% if form.onerilen and a.name in form.onerilen %} <span class="rozet oneri">sistem önerisi</span>{% endif %}</label>
+  {{ a }}
+  {% if a.help_text %}<small>{{ a.help_text }}</small>{% endif %}
+  {{ a.errors }}
+</div>
+{% endfor %}

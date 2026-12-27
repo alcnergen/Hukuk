@@ -1,0 +1,233 @@
+import hashlib
+from datetime import timedelta
+from pathlib import Path
+
+from django.conf import settings
+from django.contrib import messages
+from django.core.exceptions import PermissionDenied
+from django.core.paginator import Paginator
+from django.db import connection, transaction
+from django.db.models import Q
+from django.http import FileResponse, HttpResponse, JsonResponse
+from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
+from django.views.decorators.cache import never_cache
+from django.views.decorators.clickjacking import xframe_options_sameorigin
+from django.views.decorators.http import require_GET
+
+from . import arama as motor
+from . import denetim as iz
+from . import kapak as kapaklar
+from .forms import AramaForm, BelgeForm, KapakForm, YuklemeForm
+from .models import Belge, Denetim, Dosya, IsciNabzi, Kapak, Rol, Yukleme
+
+IMZALAR = {b"%PDF-": ".pdf", b"\xff\xd8\xff": ".jpg", b"\x89PNG": ".png", b"II*\0": ".tif", b"MM\0*": ".tif"}
+
+
+@require_GET
+def arama(istek):
+    form = AramaForm(istek.GET, kullanici=istek.user)
+    s = form.cleaned_data if form.is_valid() else {}
+    q, etiketler = s.get("q", ""), []
+    metin = q
+    if q and "duz" not in istek.GET:
+        bulunan, kalan = motor.filtre_cikar(q)
+        for alan, deger in bulunan.items():
+            if not s.get(alan):
+                s[alan] = deger
+                etiketler.append(f"{form.fields[alan].label}: {deger}")
+        if etiketler:
+            metin = kalan
+    if s.get("esas_no"):
+        s["esas_no"] = s["esas_no"].strip()
+    aranan = {k: v for k, v in s.items() if v}
+    sayfa = None
+    if aranan:
+        belgeler = motor.ara(istek.user, **{**aranan, "q": metin})
+        sayfa = Paginator(belgeler, 20).get_page(istek.GET.get("sayfa"))
+        for b in sayfa:
+            b.eslesen_sayfa, b.alinti = motor.alinti(b, metin)
+        iz.yaz(istek, "ARAMA", sorgu={k: str(v) for k, v in aranan.items()}, sonuc=sayfa.paginator.count)
+    parametre = istek.GET.copy()
+    parametre.pop("sayfa", None)
+    return render(istek, "arsiv/arama.html", {
+        "form": form, "q": q, "sayfa": sayfa, "etiketler": etiketler, "parametre": parametre.urlencode(),
+        "filtreli": any(k != "q" for k in aranan) and not etiketler,
+        "son": None if aranan else Belge.objects.gorunur(istek.user).select_related("dosya__muvekkil", "tur")
+        .order_by("-zaman")[:10]})
+
+
+def _yukleyebilir(istek):
+    if not istek.user.yukleyebilir:
+        raise PermissionDenied
+
+
+def yukle(istek):
+    _yukleyebilir(istek)
+    form = YuklemeForm(istek.POST if istek.method == "POST" else None, kullanici=istek.user)
+    if istek.method == "POST" and form.is_valid():
+        s, alinan = form.cleaned_data, 0
+        for f in istek.FILES.getlist("dosyalar"):
+            bas = f.read(8)
+            uzanti = next((u for imza, u in IMZALAR.items() if bas.startswith(imza)), None)
+            f.seek(0)
+            if uzanti is None:
+                messages.error(istek, f"{f.name}: yalnızca PDF, JPG, PNG ve TIFF yüklenebilir.")
+                continue
+            if f.size > settings.YUKLEME_SINIRI:
+                messages.error(istek, f"{f.name}: dosya çok büyük.")
+                continue
+            ozet = hashlib.sha256()
+            for parca in f.chunks():
+                ozet.update(parca)
+            ozet = ozet.hexdigest()
+            # Yalnızca kullanıcının zaten görebildiği eşleşmeler söylenir.
+            if (Yukleme.objects.filter(sha256=ozet, yukleyen=istek.user).exclude(durum=Yukleme.HATA).exists()
+                    or Belge.objects.gorunur(istek.user).filter(sha256=ozet).exists()):
+                messages.warning(istek, f"{f.name}: bu belge zaten arşivde, tekrar yüklenmedi.")
+                continue
+            y = Yukleme(yukleyen=istek.user, dosya=s["dosya_no"], tur=s["tur"], tarih=s["tarih"],
+                        ad=Path(f.name).name[-255:], sha256=ozet)
+            y.icerik.save(f"yukleme/{y.id.hex[:2]}/{y.id}{uzanti}", f, save=False)
+            with transaction.atomic():
+                y.save()
+                iz.yaz(istek, "YUKLEME", y.id, ad=y.ad, sha256=ozet, dosya=y.dosya.no if y.dosya else "")
+            alinan += 1
+        if alinan:
+            messages.success(istek, f"{alinan} dosya alındı. Arka planda işleniyor, beklemeniz gerekmez.")
+            return redirect("yuklemeler")
+    return render(istek, "arsiv/yukle.html", {"form": form, "sinir_mb": settings.YUKLEME_SINIRI // 1024 ** 2})
+
+
+@require_GET
+def yuklemeler(istek):
+    _yukleyebilir(istek)
+    liste = Yukleme.objects.filter(yukleyen=istek.user).order_by("-zaman").prefetch_related("belgeler")
+    sayfa = Paginator(liste, 30).get_page(istek.GET.get("sayfa"))
+    gorunur = set(Belge.objects.gorunur(istek.user).filter(yukleme__in=[y.pk for y in sayfa])
+                  .values_list("pk", flat=True))
+    for y in sayfa:
+        y.gorunenler = [b for b in y.belgeler.all() if b.pk in gorunur]
+    return render(istek, "arsiv/yuklemeler.html", {"sayfa": sayfa})
+
+
+@require_GET
+def kontrol(istek):
+    _yukleyebilir(istek)
+    liste = (Belge.objects.gorunur(istek.user).filter(onayli=False, durum__in=[Belge.HAZIR, Belge.HATA])
+             .select_related("dosya__muvekkil", "tur").order_by("zaman"))
+    return render(istek, "arsiv/kontrol.html", {
+        "sayfa": Paginator(liste, 30).get_page(istek.GET.get("sayfa"))})
+
+
+def _belge(istek, kimlik):
+    # Yetkisiz belge ile olmayan belge aynı yanıtı (404) alır.
+    b = Belge.objects.gorunur(istek.user).select_related("dosya__muvekkil", "tur").filter(pk=kimlik).first()
+    if b is None:
+        iz.yaz(istek, "ERISIM_RED", kimlik, yol=istek.path)
+    return b or get_object_or_404(Belge.objects.none())
+
+
+def belge(istek, kimlik):
+    b = _belge(istek, kimlik)
+    form = None
+    if istek.user.yukleyebilir:
+        eski = {"dosya": b.dosya.no, "tur": str(b.tur or ""), "tarih": str(b.tarih or ""), "baslik": b.baslik}
+        form = BelgeForm(istek.POST if istek.method == "POST" else None, instance=b, kullanici=istek.user)
+        if istek.method == "POST" and form.is_valid():
+            with transaction.atomic():
+                b = form.save()
+                motor.meta_guncelle(Belge.objects.filter(pk=b.pk))
+                yeni = {"dosya": b.dosya.no, "tur": str(b.tur), "tarih": str(b.tarih or ""), "baslik": b.baslik}
+                iz.yaz(istek, "BELGE_DUZENLEME", b.pk,
+                       degisen={k: [eski[k], yeni[k]] for k in eski if eski[k] != yeni[k]})
+            sirada = (Belge.objects.gorunur(istek.user).filter(onayli=False, durum=Belge.HAZIR)
+                      .order_by("zaman").first()) if "sonraki" in istek.POST else None
+            messages.success(istek, "Kaydedildi.")
+            return redirect("belge", sirada.pk) if sirada else redirect(
+                "kontrol" if "sonraki" in istek.POST else istek.path)
+    elif istek.method == "POST":
+        raise PermissionDenied
+    return render(istek, "arsiv/belge.html", {"b": b, "form": form})
+
+
+@require_GET
+@never_cache
+@xframe_options_sameorigin
+def belge_pdf(istek, kimlik):
+    b = _belge(istek, kimlik)
+    if not b.aranabilir:
+        return HttpResponse("Belge henüz işleniyor.", content_type="text/plain; charset=utf-8")
+    iz.yaz(istek, "GORUNTULEME", b.pk, dosya=b.dosya.no)
+    return FileResponse(b.aranabilir.open("rb"), content_type="application/pdf", filename=f"{b.baslik}.pdf")
+
+
+@require_GET
+@never_cache
+def belge_indir(istek, kimlik):
+    b = _belge(istek, kimlik)
+    if not istek.user.indirme_izni:
+        iz.yaz(istek, "INDIRME_RED", b.pk)
+        raise PermissionDenied
+    iz.yaz(istek, "INDIRME", b.pk, dosya=b.dosya.no)
+    return FileResponse(b.asil.open("rb"), as_attachment=True,
+                        filename=b.baslik + Path(b.asil.name).suffix)
+
+
+def kapak(istek):
+    _yukleyebilir(istek)
+    form = KapakForm(istek.POST if istek.method == "POST" else None, kullanici=istek.user)
+    if istek.method == "POST" and form.is_valid():
+        k = Kapak.objects.create(dosya=form.cleaned_data["dosya_no"], tur=form.cleaned_data["tur"],
+                                 olusturan=istek.user)
+        iz.yaz(istek, "KAPAK", k.pk, dosya=k.dosya.no)
+        return HttpResponse(kapaklar.kapak_pdf(k), content_type="application/pdf")
+    return render(istek, "arsiv/kapak.html", {"form": form})
+
+
+@require_GET
+def ayrac(istek):
+    _yukleyebilir(istek)
+    return HttpResponse(kapaklar.ayrac_pdf(), content_type="application/pdf")
+
+
+@require_GET
+def dosya_ara(istek):
+    q = istek.GET.get("q", "").strip()
+    liste = Dosya.objects.gorunur(istek.user).select_related("muvekkil").filter(
+        Q(no__icontains=q) | Q(muvekkil__ad__icontains=q) | Q(esas_no__icontains=q))[:15] if q else []
+    return JsonResponse({"dosyalar": [{"no": d.no, "ad": str(d)} for d in liste]})
+
+
+@require_GET
+def denetim(istek):
+    if istek.user.rol != Rol.DENETCI:
+        raise PermissionDenied
+    kayitlar = Denetim.objects.order_by("-id")
+    kisi, eylem, nesne = (istek.GET.get(a, "").strip() for a in ("kullanici", "eylem", "nesne"))
+    if kisi:
+        kayitlar = kayitlar.filter(kullanici=kisi)
+    if eylem:
+        kayitlar = kayitlar.filter(eylem=eylem)
+    if nesne:
+        kayitlar = kayitlar.filter(nesne=nesne)
+    parametre = istek.GET.copy()
+    parametre.pop("sayfa", None)
+    return render(istek, "arsiv/denetim.html", {
+        "sayfa": Paginator(kayitlar, 50).get_page(istek.GET.get("sayfa")), "kisi": kisi, "eylem": eylem,
+        "nesne": nesne, "parametre": parametre.urlencode()})
+
+
+@require_GET
+def saglik(istek):
+    with connection.cursor() as c:
+        c.execute("SELECT 1")
+    return HttpResponse("tamam", content_type="text/plain")
+
+
+@require_GET
+def saglik_isci(istek):
+    # En uzun OCR 30 dakika sürebilir; o sırada nabız güncellenmez.
+    canli = IsciNabzi.objects.filter(zaman__gte=timezone.now() - timedelta(minutes=45)).exists()
+    return HttpResponse("tamam" if canli else "isci yok", status=200 if canli else 503,
+                        content_type="text/plain")

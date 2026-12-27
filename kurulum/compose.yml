@@ -1,0 +1,66 @@
+name: arsiv
+
+x-uygulama: &uygulama
+  build: ../uygulama
+  image: hukuk-arsiv
+  restart: unless-stopped
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &ortam
+    ARSIV_ALAN_ADI: ${ARSIV_ALAN_ADI:?}
+    ARSIV_GIZLI_ANAHTAR: ${ARSIV_GIZLI_ANAHTAR:?}
+    ARSIV_DB_SIFRE: ${ARSIV_DB_SIFRE:?}
+    ARSIV_DB_SUNUCU: db
+    ARSIV_BELGE_KLASORU: /belgeler
+    ARSIV_CLAMAV: clamav:3310
+    ARSIV_OCR_ISLEMCI: ${ARSIV_OCR_ISLEMCI:-2}
+  volumes: ["${ARSIV_VERI:-/srv/arsiv}/belgeler:/belgeler"]
+  depends_on:
+    hazirla: {condition: service_completed_successfully}
+
+services:
+  db:
+    image: postgres:17-bookworm
+    restart: unless-stopped
+    shm_size: 1gb
+    environment: {POSTGRES_USER: arsiv, POSTGRES_DB: arsiv, POSTGRES_PASSWORD: "${ARSIV_DB_SIFRE:?}"}
+    volumes: ["${ARSIV_VERI:-/srv/arsiv}/postgres:/var/lib/postgresql/data"]
+    healthcheck: {test: ["CMD", "pg_isready", "-U", "arsiv"], interval: 5s, retries: 20}
+
+  hazirla:
+    <<: *uygulama
+    restart: "no"
+    command: python manage.py migrate --noinput
+    depends_on:
+      db: {condition: service_healthy}
+
+  web:
+    <<: *uygulama
+    ports: ["127.0.0.1:8000:8000"]  # yalnızca bu sunucudaki bakım ajanı için
+
+  isci:
+    <<: *uygulama
+    command: python manage.py isci
+    depends_on:
+      hazirla: {condition: service_completed_successfully}
+      clamav: {condition: service_healthy}
+    stop_grace_period: 2m
+    deploy: {replicas: "${ARSIV_ISCI_SAYISI:-2}"}
+
+  clamav:
+    image: clamav/clamav:stable
+    restart: unless-stopped
+    environment: {CLAMD_CONF_StreamMaxLength: 120M, CLAMD_CONF_MaxFileSize: 120M, CLAMD_CONF_MaxScanSize: 400M}
+    volumes: ["clamav:/var/lib/clamav"]
+
+  caddy:
+    image: caddy:2
+    restart: unless-stopped
+    ports: ["${ARSIV_DINLE:?}:443:443"]
+    environment: {ARSIV_ALAN_ADI: "${ARSIV_ALAN_ADI:?}"}
+    volumes: ["./Caddyfile:/etc/caddy/Caddyfile:ro", "caddy:/data"]
+    depends_on: [web]
+
+volumes:
+  clamav:
+  caddy:

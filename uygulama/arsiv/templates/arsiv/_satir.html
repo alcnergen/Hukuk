@@ -1,0 +1,6 @@
+<li class="sonuc">
+  <a href="{% url 'belge' b.pk %}"{% if b.aranabilir %} data-onizle="{% url 'belge_pdf' b.pk %}#page={{ b.eslesen_sayfa|default:1 }}"{% endif %}>{{ b.baslik }}</a>
+  <p class="bilgi">{{ b.tur|default:"Türü belirsiz" }} · {{ b.tarih|date:"d.m.Y"|default:"Tarihsiz" }} · {{ b.dosya.muvekkil }} · {{ b.dosya.no }}{% if b.dosya.esas_no %} · {{ b.dosya.esas_no }} E.{% endif %}
+  {% if not b.onayli %}<span class="rozet oneri">kontrol bekliyor</span>{% endif %}</p>
+  {% if b.alinti %}<p class="alinti">s. {{ b.eslesen_sayfa }}: …{{ b.alinti }}…</p>{% endif %}
+</li>

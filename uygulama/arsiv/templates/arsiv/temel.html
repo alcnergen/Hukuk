@@ -1,0 +1,39 @@
+{% load static %}<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>{% block baslik %}Arşiv{% endblock %} · Hukuk Arşivi</title>
+  <link rel="stylesheet" href="{% static 'arsiv/stil.css' %}">
+  <script src="{% static 'arsiv/arsiv.js' %}" defer></script>
+</head>
+<body>
+<header class="ust">
+  <a class="marka" href="{% url 'arama' %}">Hukuk Arşivi</a>
+  {% if user.is_verified %}
+  <nav>
+    <a href="{% url 'arama' %}">Ara</a>
+    {% if user.yukleyebilir %}
+    <a href="{% url 'yuklemeler' %}">Yüklemelerim</a>
+    <a href="{% url 'kontrol' %}">Kontrol bekleyenler</a>
+    <a href="{% url 'kapak' %}">Kapak sayfası</a>
+    {% endif %}
+    {% if user.rol == "DENETCI" %}<a href="{% url 'denetim' %}">Denetim izi</a>{% endif %}
+    {% if user.rol == "ORTAK" or user.rol == "SISTEM" %}<a href="/yonetim/">Yönetim</a>{% endif %}
+  </nav>
+  {% endif %}
+  {% if user.is_authenticated %}
+  <form method="post" action="{% url 'cikis' %}" class="sag">{% csrf_token %}
+    {% if user.is_verified and user.yukleyebilir %}<a class="dugme ana" href="{% url 'yukle' %}">Belge yükle</a>{% endif %}
+    <span>{{ user.get_full_name|default:user.username }}</span>
+    <button class="dugme">Çıkış</button>
+  </form>
+  {% endif %}
+</header>
+<main>
+  {% for m in messages %}<p class="mesaj {{ m.tags }}" role="status">{{ m }}</p>{% endfor %}
+  {% block icerik %}{% endblock %}
+</main>
+<datalist id="dosyalar" data-adres="{% url 'dosya_ara' %}"></datalist>
+</body>
+</html>

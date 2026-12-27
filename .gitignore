@@ -1,3 +1,6 @@
 __pycache__/
 *.pyc
 gizli.env
+uygulama/belgeler/
+uygulama/static_toplu/
+.env

@@ -26,13 +26,13 @@ bir servisi yeniden başlatmaktır ve bu varsayılan olarak **kapalıdır**.
 
 ## Otomatik yeniden başlatmayı açmak
 
-`acik = true` yapın ve `/etc/polkit-1/rules.d/50-bakim-ajani.rules` ekleyin:
+`izinli_servisler` listesini doldurup `acik = true` yapın ve `/etc/polkit-1/rules.d/50-bakim-ajani.rules` ekleyin:
 
     polkit.addRule(function(action, subject) {
         if (action.id == "org.freedesktop.systemd1.manage-units" &&
             subject.user == "bakim-ajani" &&
             action.lookup("verb") == "restart" &&
-            action.lookup("unit") == "arsiv-ocr.service") {
+            action.lookup("unit") == "ornek.service") {
             return polkit.Result.YES;
         }
     });

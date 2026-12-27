@@ -1,0 +1,239 @@
+import uuid
+
+from django.contrib.auth.models import AbstractUser, UserManager
+from django.contrib.postgres.indexes import GinIndex
+from django.contrib.postgres.search import SearchVectorField
+from django.db import models
+from django.db.models import Q
+
+
+class Rol(models.TextChoices):
+    ORTAK = "ORTAK", "Yönetici ortak"
+    AVUKAT = "AVUKAT", "Avukat"
+    PERSONEL = "PERSONEL", "Stajyer / sekreter"
+    MUHASEBE = "MUHASEBE", "Muhasebe"
+    SISTEM = "SISTEM", "Sistem yöneticisi"
+    DENETCI = "DENETCI", "Denetçi"
+
+
+YUKLEYEN_ROLLER = {Rol.ORTAK, Rol.AVUKAT, Rol.PERSONEL}
+
+
+class KullaniciYonetici(UserManager):
+    def create_superuser(self, username, email=None, password=None, **ek):
+        ek.setdefault("rol", Rol.ORTAK)
+        return super().create_superuser(username, email, password, **ek)
+
+
+class Kullanici(AbstractUser):
+    # Yetkiler yalnızca bu rolden gelir; is_superuser belge erişimi vermez.
+    rol = models.CharField(max_length=10, choices=Rol, default=Rol.PERSONEL)
+    indirebilir = models.BooleanField(
+        "belge indirebilir", default=False,
+        help_text="Yalnızca stajyer/sekreter için geçerlidir; diğer roller indirebilir.")
+    objects = KullaniciYonetici()
+
+    class Meta:
+        verbose_name, verbose_name_plural = "kullanıcı", "kullanıcılar"
+
+    @property
+    def yukleyebilir(self):
+        return self.rol in YUKLEYEN_ROLLER
+
+    @property
+    def indirme_izni(self):
+        return self.rol != Rol.PERSONEL or self.indirebilir
+
+
+class Muvekkil(models.Model):
+    ad = models.CharField(max_length=200, unique=True)
+
+    class Meta:
+        ordering = ["ad"]
+        verbose_name, verbose_name_plural = "müvekkil", "müvekkiller"
+
+    def __str__(self):
+        return self.ad
+
+
+class DosyaSorgu(models.QuerySet):
+    def engelsiz(self, k):
+        """Menfaat çatışması engeli her rolü, ortağı da bağlar."""
+        engel = Yetki.objects.filter(kullanici=k, tur=Yetki.ENGEL)
+        return self.exclude(
+            id__in=engel.filter(dosya__isnull=False).values("dosya")
+        ).exclude(muvekkil__in=engel.filter(muvekkil__isnull=False).values("muvekkil"))
+
+    def gorunur(self, k):
+        """Kullanıcının tüm belgeleriyle görebildiği dosyalar. Varsayılan: hiçbiri."""
+        if not k.is_active:
+            return self.none()
+        if k.rol == Rol.ORTAK:
+            return self.engelsiz(k)
+        if k.rol in (Rol.AVUKAT, Rol.PERSONEL):
+            izin = Yetki.objects.filter(kullanici=k, tur=Yetki.IZIN)
+            return self.engelsiz(k).filter(
+                Q(sorumlu=k)
+                | Q(id__in=izin.filter(dosya__isnull=False).values("dosya"))
+                | Q(muvekkil__in=izin.filter(muvekkil__isnull=False).values("muvekkil")))
+        return self.none()
+
+
+class Dosya(models.Model):
+    no = models.CharField("büro dosya no", max_length=50, unique=True)
+    muvekkil = models.ForeignKey(Muvekkil, models.PROTECT, verbose_name="müvekkil")
+    konu = models.CharField(max_length=300, blank=True)
+    mahkeme = models.CharField(max_length=200, blank=True)
+    esas_no = models.CharField(max_length=30, blank=True)
+    karar_no = models.CharField(max_length=30, blank=True)
+    karsi_taraf = models.CharField("karşı taraf", max_length=200, blank=True)
+    sorumlu = models.ForeignKey(Kullanici, models.PROTECT, verbose_name="sorumlu avukat")
+    vekalet_bitis = models.DateField("vekâlet bitişi", null=True, blank=True)
+    fiziksel_yer = models.CharField(max_length=100, blank=True, help_text="Örn. Depo A / Raf 3 / Kutu 12")
+    objects = DosyaSorgu.as_manager()
+
+    class Meta:
+        ordering = ["no"]
+        verbose_name, verbose_name_plural = "dosya", "dosyalar"
+
+    def __str__(self):
+        return f"{self.no} – {self.muvekkil}"
+
+
+class Yetki(models.Model):
+    IZIN, ENGEL = "IZIN", "ENGEL"
+    kullanici = models.ForeignKey(Kullanici, models.CASCADE, verbose_name="kullanıcı")
+    tur = models.CharField("tür", max_length=5, choices=[(IZIN, "İzin"), (ENGEL, "Engel (menfaat çatışması)")],
+                           default=IZIN)
+    muvekkil = models.ForeignKey(Muvekkil, models.CASCADE, null=True, blank=True, verbose_name="müvekkil",
+                                 help_text="Müvekkilin tüm dosyaları için")
+    dosya = models.ForeignKey(Dosya, models.CASCADE, null=True, blank=True, help_text="Tek dosya için")
+
+    class Meta:
+        verbose_name, verbose_name_plural = "yetki", "yetkiler"
+        constraints = [models.CheckConstraint(
+            name="yetki_tek_hedef",
+            condition=Q(muvekkil__isnull=True, dosya__isnull=False)
+            | Q(muvekkil__isnull=False, dosya__isnull=True),
+            violation_error_message="Müvekkil veya dosyadan yalnızca birini seçin.")]
+
+    def __str__(self):
+        return f"{self.kullanici} – {self.get_tur_display()} – {self.dosya or self.muvekkil}"
+
+
+class BelgeTuru(models.Model):
+    ad = models.CharField(max_length=60, unique=True)
+    mali = models.BooleanField("mali belge", default=False, help_text="Muhasebe yalnızca bunları görür")
+
+    class Meta:
+        ordering = ["ad"]
+        verbose_name, verbose_name_plural = "belge türü", "belge türleri"
+
+    def __str__(self):
+        return self.ad
+
+
+class Kapak(models.Model):
+    """Taramadan önce dosyanın önüne konan karekodlu sayfa."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    dosya = models.ForeignKey(Dosya, models.PROTECT)
+    tur = models.ForeignKey(BelgeTuru, models.PROTECT, null=True, blank=True)
+    olusturan = models.ForeignKey(Kullanici, models.PROTECT)
+    zaman = models.DateTimeField(auto_now_add=True)
+
+
+class Is(models.Model):
+    """Arka plan işçisinin sırayla aldığı kayıt."""
+    BEKLIYOR, ISLENIYOR, HAZIR, HATA = "BEKLIYOR", "ISLENIYOR", "HAZIR", "HATA"
+    durum = models.CharField(max_length=10, default=BEKLIYOR, choices=[
+        (BEKLIYOR, "Sırada"), (ISLENIYOR, "İşleniyor"), (HAZIR, "Hazır"), (HATA, "Hata")])
+    hata = models.CharField(max_length=300, blank=True)
+    deneme = models.PositiveSmallIntegerField(default=0)
+    alindi = models.DateTimeField(null=True, blank=True)
+    zaman = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        abstract = True
+
+
+class Yukleme(Is):
+    """Yüklenen dosyanın değiştirilmeyen hali. Kapaklarla birden çok belgeye bölünebilir."""
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    yukleyen = models.ForeignKey(Kullanici, models.PROTECT)
+    dosya = models.ForeignKey(Dosya, models.PROTECT, null=True)
+    tur = models.ForeignKey(BelgeTuru, models.PROTECT, null=True)
+    tarih = models.DateField(null=True)
+    ad = models.CharField(max_length=255)
+    icerik = models.FileField(max_length=200)
+    sha256 = models.CharField(max_length=64, db_index=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["zaman"], name="yukleme_sira", condition=~Q(durum="HAZIR"))]
+
+
+class BelgeSorgu(models.QuerySet):
+    def gorunur(self, k):
+        if k.is_active and k.rol == Rol.MUHASEBE:
+            return self.filter(tur__mali=True, dosya__in=Dosya.objects.engelsiz(k))
+        return self.filter(dosya__in=Dosya.objects.gorunur(k))
+
+
+class Belge(Is):
+    id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
+    yukleme = models.ForeignKey(Yukleme, models.PROTECT, related_name="belgeler")
+    dosya = models.ForeignKey(Dosya, models.PROTECT)
+    tur = models.ForeignKey(BelgeTuru, models.PROTECT, null=True, blank=True, verbose_name="belge türü")
+    tarih = models.DateField("belge tarihi", null=True, blank=True)
+    baslik = models.CharField("başlık", max_length=300)
+    asil = models.FileField(max_length=200)
+    sha256 = models.CharField(max_length=64, db_index=True)
+    aranabilir = models.FileField(max_length=200, blank=True)
+    sayfa_sayisi = models.PositiveIntegerField(default=0)
+    onayli = models.BooleanField("bilgiler kontrol edildi", default=False)
+    oneri = models.JSONField(default=dict, blank=True)
+    uyari = models.CharField(max_length=200, blank=True)
+    meta = SearchVectorField(null=True, editable=False)
+    objects = BelgeSorgu.as_manager()
+
+    class Meta:
+        verbose_name, verbose_name_plural = "belge", "belgeler"
+        indexes = [
+            GinIndex(fields=["meta"], name="belge_meta_gin"),
+            models.Index(fields=["dosya", "tarih"], name="belge_dosya_tarih"),
+            models.Index(fields=["zaman"], name="belge_sira", condition=~Q(durum="HAZIR")),
+            models.Index(fields=["zaman"], name="belge_onaysiz", condition=Q(onayli=False)),
+        ]
+
+    def __str__(self):
+        return self.baslik
+
+
+class Sayfa(models.Model):
+    belge = models.ForeignKey(Belge, models.CASCADE, related_name="sayfalar")
+    no = models.PositiveIntegerField()
+    metin = models.TextField()
+    vektor = SearchVectorField(null=True)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=["belge", "no"], name="sayfa_tek")]
+        indexes = [GinIndex(fields=["vektor"], name="sayfa_vektor_gin")]
+
+
+class IsciNabzi(models.Model):
+    ad = models.CharField(max_length=100, primary_key=True)
+    zaman = models.DateTimeField()
+
+
+class Denetim(models.Model):
+    """Yalnızca eklenebilen, özet zincirli kayıt. Bkz. denetim.yaz."""
+    zaman = models.DateTimeField()
+    kullanici = models.CharField(max_length=150, blank=True)
+    ip = models.CharField(max_length=45, blank=True)
+    eylem = models.CharField(max_length=30)
+    nesne = models.CharField(max_length=200, blank=True)
+    ayrinti = models.JSONField(default=dict)
+    onceki = models.CharField(max_length=64)
+    ozet = models.CharField(max_length=64)
+
+    class Meta:
+        indexes = [models.Index(fields=["eylem", "nesne", "zaman"], name="denetim_eylem")]

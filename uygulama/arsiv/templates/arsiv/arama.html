@@ -1,0 +1,33 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Ara{% endblock %}
+{% block icerik %}
+<form method="get" class="arama" id="arama">
+  <input type="search" name="q" value="{{ q }}" aria-label="Arşivde ara" placeholder="Örn. 2022 fatura müvekkil adı  ·  2022/145  ·  &quot;kira sözleşmesi&quot;" autofocus>
+  <button class="dugme ana">Ara</button>
+</form>
+{% if etiketler %}<p class="etiketler">Filtre olarak anlaşıldı: {% for e in etiketler %}<span class="rozet">{{ e }}</span> {% endfor %}
+  <a href="?{{ parametre }}&amp;duz=1">Bunları da metinde ara</a></p>{% endif %}
+<div class="uclu">
+  <aside>
+    <details open><summary>Filtreler</summary>
+    {% for a in form %}{% if a.name != "q" %}
+    <div class="alan"><label for="{{ a.id_for_label }}">{{ a.label }}</label>{{ a.as_widget }}{{ a.errors }}</div>
+    {% endif %}{% endfor %}
+    <button class="dugme" form="arama">Uygula</button> <a href="{% url 'arama' %}">Temizle</a>
+    </details>
+  </aside>
+  <section>
+    {% if sayfa is not None %}
+      <h1>{{ sayfa.paginator.count }} sonuç</h1>
+      <ul class="liste">{% for b in sayfa %}{% include "arsiv/_satir.html" %}{% empty %}
+        <li class="bos">Sonuç bulunamadı. Daha az kelimeyle deneyin veya filtreleri kaldırın.</li>{% endfor %}</ul>
+      {% include "arsiv/_sayfalama.html" %}
+    {% else %}
+      <h1>Son eklenenler</h1>
+      <ul class="liste">{% for b in son %}{% include "arsiv/_satir.html" %}{% empty %}
+        <li class="bos">Görebildiğiniz bir belge henüz yok.</li>{% endfor %}</ul>
+    {% endif %}
+  </section>
+  <section class="onizleme" id="onizleme"><p class="bos">Önizlemek için bir belge seçin.</p></section>
+</div>
+{% endblock %}

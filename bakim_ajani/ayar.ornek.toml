@@ -11,7 +11,9 @@ acik = false            # ilk haftalarda kapalı tutun, yalnızca izleyin
 ardisik_hata = 3
 gunluk_sinir = 2
 bekleme_dakika = 30
-izinli_servisler = ["arsiv-ocr.service"]
+# Arşiv kapsayıcıları çökünce Docker onları zaten kendisi başlatır; buraya yalnızca
+# doğrudan sunucuda çalışan systemd servislerini yazın, örn. ["ornek.service"].
+izinli_servisler = []
 
 # Bu bölüm yoksa bildirimler yalnızca sistem günlüğüne yazılır.
 # Şifre buraya yazılmaz; BAKIM_SMTP_SIFRE ortam değişkeninden okunur.
@@ -30,21 +32,14 @@ uyari = 75
 kritik = 88
 
 [[kontrol]]
-ad = "PostgreSQL"
-tur = "tcp"
-sunucu = "127.0.0.1"
-port = 5432
-
-[[kontrol]]
-ad = "Web uygulaması"
+ad = "Web uygulaması ve veritabanı"
 tur = "http"
-url = "http://127.0.0.1:8000/saglik"
+url = "http://127.0.0.1:8000/saglik/"
 
 [[kontrol]]
-ad = "OCR servisi"
-tur = "komut"
-komut = ["systemctl", "is-active", "--quiet", "arsiv-ocr.service"]
-servis = "arsiv-ocr.service"
+ad = "OCR işçisi"
+tur = "http"
+url = "http://127.0.0.1:8000/saglik/isci/"
 
 [[kontrol]]
 ad = "TLS sertifikası"

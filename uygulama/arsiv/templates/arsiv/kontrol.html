@@ -1,0 +1,11 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Kontrol bekleyenler{% endblock %}
+{% block icerik %}
+<h1>Kontrol bekleyenler ({{ sayfa.paginator.count }})</h1>
+<p>Sistemin önerdiği tür ve tarihi onaylayın veya düzeltin.</p>
+<ul class="liste">{% for b in sayfa %}
+<li class="sonuc"><a href="{% url 'belge' b.pk %}">{{ b.baslik }}</a>
+<p class="bilgi">{{ b.dosya }} · {{ b.sayfa_sayisi }} sayfa{% if b.uyari %} <span class="rozet oneri">{{ b.uyari }}</span>{% endif %}{% if b.hata %} <span class="rozet d-HATA">{{ b.hata }}</span>{% endif %}</p></li>
+{% empty %}<li class="bos">Bekleyen belge yok.</li>{% endfor %}</ul>
+{% include "arsiv/_sayfalama.html" %}
+{% endblock %}

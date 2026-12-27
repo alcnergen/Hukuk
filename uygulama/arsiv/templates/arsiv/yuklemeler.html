@@ -1,0 +1,14 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Yüklemelerim{% endblock %}
+{% block icerik %}
+<h1>Yüklemelerim</h1>
+<div class="kaydir"><table>
+<thead><tr><th>Dosya adı</th><th>Zaman</th><th>Durum</th><th>Belgeler</th></tr></thead>
+<tbody>{% for y in sayfa %}
+<tr><td>{{ y.ad }}</td><td>{{ y.zaman|date:"d.m.Y H:i" }}</td>
+<td><span class="rozet d-{{ y.durum }}">{{ y.get_durum_display }}</span>{% if y.hata %}<p class="hata">{{ y.hata }}</p>{% endif %}</td>
+<td>{% for b in y.gorunenler %}<div><a href="{% url 'belge' b.pk %}">{{ b.baslik }}</a> <span class="rozet d-{{ b.durum }}">{{ b.get_durum_display }}</span></div>{% endfor %}</td></tr>
+{% empty %}<tr><td colspan="4" class="bos">Henüz yükleme yapmadınız.</td></tr>{% endfor %}</tbody>
+</table></div>
+{% include "arsiv/_sayfalama.html" %}
+{% endblock %}

@@ -1,0 +1,14 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}Denetim izi{% endblock %}
+{% block icerik %}
+<h1>Denetim izi</h1>
+<form method="get" class="arama">
+<input name="kullanici" value="{{ kisi }}" placeholder="Kullanıcı adı" aria-label="Kullanıcı adı">
+<input name="eylem" value="{{ eylem }}" placeholder="Eylem (örn. INDIRME)" aria-label="Eylem">
+<input name="nesne" value="{{ nesne }}" placeholder="Belge kimliği" aria-label="Belge kimliği">
+<button class="dugme ana">Süz</button></form>
+<div class="kaydir"><table><thead><tr><th>No</th><th>Zaman</th><th>Kullanıcı</th><th>IP</th><th>Eylem</th><th>Nesne</th><th>Ayrıntı</th></tr></thead>
+<tbody>{% for d in sayfa %}<tr><td>{{ d.id }}</td><td>{{ d.zaman|date:"d.m.Y H:i:s" }}</td><td>{{ d.kullanici }}</td><td>{{ d.ip }}</td><td>{{ d.eylem }}</td><td>{{ d.nesne }}</td><td>{{ d.ayrinti }}</td></tr>
+{% empty %}<tr><td colspan="7" class="bos">Kayıt yok.</td></tr>{% endfor %}</tbody></table></div>
+{% include "arsiv/_sayfalama.html" %}
+{% endblock %}

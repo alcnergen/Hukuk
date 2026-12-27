@@ -84,3 +84,23 @@ hedef 1-2 gün olmalıdır.
 4. Geri indirme hızı ve ücreti
 5. Aynı yerde acil durumda sunucu kiralama imkânı
 6. Sözleşme bitince verinin iadesi ve silinmesi
+
+## İlk sürümde yapılan teknoloji tercihleri
+
+| Plan | İlk sürüm | Neden |
+|---|---|---|
+| React arayüz | Django şablonları | Bu ekranlar için yeterli; ayrı derleme ve ikinci uygulama yok |
+| Keycloak | Django + django-two-factor-auth | Tek uygulama var; şirket hesabıyla giriş istenirse geçilir |
+| Celery + Valkey | PostgreSQL'de iş sırası | Daha az bileşen; iş kaybolmaz |
+| PDF.js | Tarayıcının PDF göstericisi | Ek kod yok; ancak önizlenen PDF kaydedilebilir |
+
+### Arama hızı (sentetik, 200.000 tek sayfalık belge, 4 çekirdek)
+
+| Arama | Süre |
+|---|---|
+| Nadir kelime (3.075 sonuç) | 107 ms |
+| İki nadir kelime | 400 ms |
+| Çok yaygın kelime (belgelerin %70-100'ü) | 0,9 - 5,4 sn |
+
+PostgreSQL araması pilot için yeterli, 2,5 milyon belge için **yetersizdir**.
+OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.

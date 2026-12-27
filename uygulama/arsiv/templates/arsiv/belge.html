@@ -1,0 +1,24 @@
+{% extends "arsiv/temel.html" %}
+{% block baslik %}{{ b.baslik }}{% endblock %}
+{% block icerik %}
+<div class="ikili">
+  <aside>
+    <h1>{{ b.baslik }}</h1>
+    <p class="bilgi">{{ b.dosya }} · {{ b.sayfa_sayisi }} sayfa{% if b.dosya.esas_no %} · {{ b.dosya.esas_no }} E.{% endif %}</p>
+    {% if b.uyari %}<p class="mesaj warning">{{ b.uyari }}</p>{% endif %}
+    {% if b.hata %}<p class="mesaj error">{{ b.hata }}</p>{% endif %}
+    {% if b.oneri.esas_no and b.oneri.esas_no != b.dosya.esas_no %}<p class="mesaj warning">Metinde {{ b.oneri.esas_no }} esas numarası geçiyor. Doğru dosyada mı?</p>{% endif %}
+    {% if form %}
+    <form method="post">{% csrf_token %}{% include "arsiv/_alanlar.html" %}
+      {% if b.onayli %}<button class="dugme ana">Kaydet</button>
+      {% else %}<button class="dugme ana" name="sonraki">Onayla ve sonrakine geç</button> <button class="dugme">Onayla</button>{% endif %}
+    </form>
+    {% else %}<p>{{ b.tur }} · {{ b.tarih|date:"d.m.Y" }}</p>{% endif %}
+    {% if user.indirme_izni %}<p><a class="dugme" href="{% url 'belge_indir' b.pk %}">Aslını indir</a></p>{% endif %}
+  </aside>
+  <section class="onizleme">
+    {% if b.aranabilir %}<iframe src="{% url 'belge_pdf' b.pk %}" title="Belge önizlemesi"></iframe>
+    {% else %}<p class="bos">Belge {{ b.get_durum_display|lower }}. Hazır olunca burada görünecek.</p>{% endif %}
+  </section>
+</div>
+{% endblock %}
