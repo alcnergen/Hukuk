@@ -158,3 +158,15 @@ OpenSearch toplu taramadan önce kurulur; değişecek dosya `arsiv/arama.py`.
 - Hukuk biriminin gerçek iş akışı adımları.
 
 Yönergelerin gerektirdiği ama henüz yazılmamış işler: portal girişinde aydınlatma metni, saklama süresi takibi ve onaylı imha, imha listesinin geri yüklemede yeniden uygulanması, belgelerin ve veritabanının şirket dışı yedeği.
+
+## Genişleyen kapsam (Aralık 2026)
+
+Müşterinin süreç planı, belge arşivine iki iş ayağı daha ekledi: ciro denetimi ve gizli müşteri araştırması.
+
+- 2,5 milyon belgenin taranması kapsamda kalır.
+- Önce ortak temel kurulur (yatırımcı, AVM, mağaza ve proje kayıtları, yeni roller, toplama portalı, e-posta, şifreli yedek). Ardından ciro denetimi, gizli müşteri ve arşiv taraması aynı anda ilerler.
+- Toplama portalı internete açıktır ve ana sistemden ayrıdır. Ana sistem veriyi oradan kendisi çeker, sonra portaldaki kopya silinir.
+- Sızma testi ve geri yükleme denemesi bitmeden gerçek denetim verisi girilmez.
+- 15 yıllık portal, yeni gizli müşteri bölümü kabul edilene kadar çalışır. Koduna ve veritabanına erişim henüz belli değil.
+
+Bu bölümlerin hiçbiri henüz yazılmadı.
